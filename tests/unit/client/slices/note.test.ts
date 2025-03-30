@@ -1,5 +1,6 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import dayjs from 'dayjs'
+import { Note } from '@/types/note'
 
 import reducer, {
   addNote,
@@ -26,6 +27,7 @@ import reducer, {
 } from '@/slices/note'
 import { Folder } from '@/utils/enums'
 
+// Test data factory
 function createNote({
   id,
   category,
@@ -40,16 +42,16 @@ function createNote({
   favorite?: boolean
   scratchpad?: boolean
   trash?: boolean
-}) {
+}): Note {
   return {
     id,
     text: text ?? `sample note - ${id}`,
     created: dayjs().format(),
     lastUpdated: dayjs().format(),
-    category,
-    favorite,
-    scratchpad,
-    trash,
+    category: category ?? '',
+    favorite: favorite ?? false,
+    scratchpad: scratchpad ?? false,
+    trash: trash ?? false,
   }
 }
 
@@ -85,18 +87,32 @@ describe('noteSlice', () => {
 
       expect(result).toEqual(nextState)
     })
+
+    test('should not add note with invalid payload', () => {
+      const invalidPayload = { id: 'invalid' } as unknown as Note
+      const result = reducer(initialState, addNote(invalidPayload))
+      expect(result).toEqual(initialState)
+    })
   })
 
-  test('should update note content and lastUpdated on updateNote', () => {
-    const payload = createNote({ id: '1', category: '1' })
-    const initialStateBeforeUpdateNote = {
-      ...initialState,
-      notes: [createNote({ id: '1', category: '1' })],
-    }
-    const nextState = { ...initialStateBeforeUpdateNote, notes: [payload] }
-    const result = reducer(initialStateBeforeUpdateNote, updateNote(payload))
+  describe('updateNote', () => {
+    test('should update note content and lastUpdated on updateNote', () => {
+      const payload = createNote({ id: '1', category: '1' })
+      const initialStateBeforeUpdateNote = {
+        ...initialState,
+        notes: [createNote({ id: '1', category: '1' })],
+      }
+      const nextState = { ...initialStateBeforeUpdateNote, notes: [payload] }
+      const result = reducer(initialStateBeforeUpdateNote, updateNote(payload))
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
+
+    test('should not update non-existent note', () => {
+      const payload = createNote({ id: '999', category: '1' })
+      const result = reducer(initialState, updateNote(payload))
+      expect(result).toEqual(initialState)
+    })
   })
 
   describe('deleteNotes', () => {
@@ -122,6 +138,17 @@ describe('noteSlice', () => {
       const result = reducer(initialStateBeforeDeleteNotes, deleteNotes(payload))
 
       expect(result).toEqual(nextState)
+    })
+
+    test('should handle deleting non-existent notes', () => {
+      const payload = ['999']
+      const notes = [createNote({ id: '1' })]
+      const initialStateBeforeDeleteNotes = {
+        ...initialState,
+        notes,
+      }
+      const result = reducer(initialStateBeforeDeleteNotes, deleteNotes(payload))
+      expect(result).toEqual(initialStateBeforeDeleteNotes)
     })
   })
 
@@ -222,6 +249,7 @@ describe('noteSlice', () => {
 
   describe('updateActiveNote', () => {
     const notes = [createNote({ id: '1', category: '3' }), createNote({ id: '2' })]
+    
     test('should update active note id on updateActiveNote when multiSelect is false', () => {
       const payload = {
         multiSelect: false,
@@ -237,6 +265,7 @@ describe('noteSlice', () => {
 
       expect(result).toEqual(nextState)
     })
+    
     test('should update active note id on updateActiveNote when multiSelect is true', () => {
       const payload = {
         multiSelect: true,
@@ -367,6 +396,12 @@ describe('noteSlice', () => {
 
       expect(result).toEqual(nextState)
     })
+
+    test('should handle invalid folder type', () => {
+      const payload = 'INVALID_FOLDER' as unknown as Folder
+      const result = reducer(initialState, swapFolder({ folder: payload }))
+      expect(result).toEqual(initialState)
+    })
   })
 
   describe('assignFavorite', () => {
@@ -404,10 +439,7 @@ describe('noteSlice', () => {
         ...initialStateBeforeAssigningFavoriteToNotes,
         notes: [
           { ...notes[0], favorite: true },
-          {
-            ...notes[1],
-            favorite: true,
-          },
+          { ...notes[1], favorite: true },
         ],
         selectedNotesIds: ['2', '1'],
       }
@@ -436,14 +468,8 @@ describe('noteSlice', () => {
       const nextState = {
         ...initialStateBeforeTogglingFavoriteToNotes,
         notes: [
-          {
-            ...notes[0],
-            favorite: false,
-          },
-          {
-            ...notes[1],
-            favorite: true,
-          },
+          { ...notes[0], favorite: false },
+          { ...notes[1], favorite: true },
           notes[2],
         ],
         selectedNotesIds: ['2', '1'],
@@ -455,6 +481,7 @@ describe('noteSlice', () => {
 
       expect(result).toEqual(nextState)
     })
+    
     test('should toggle Favorite notes only for passed id when there are no selectedNotesIds', () => {
       const payload = '1'
       const notes = [
@@ -470,10 +497,7 @@ describe('noteSlice', () => {
       const nextState = {
         ...initialStateBeforeTogglingFavoriteToNotes,
         notes: [
-          {
-            ...notes[0],
-            favorite: false,
-          },
+          { ...notes[0], favorite: false },
           notes[1],
           notes[2],
         ],
@@ -494,9 +518,9 @@ describe('noteSlice', () => {
       createNote({ id: '2' }),
       createNote({ id: '3' }),
     ]
+    
     test('should assign trash to all selected ids', () => {
       const payload = '1'
-
       const initialStateBeforeAssigningTrashToNotes = {
         ...initialState,
         notes,
@@ -505,17 +529,9 @@ describe('noteSlice', () => {
       const nextState = {
         ...initialStateBeforeAssigningTrashToNotes,
         notes: [
-          {
-            ...notes[0],
-            trash: true,
-          },
-          {
-            ...notes[1],
-            trash: true,
-          },
-          {
-            ...notes[2],
-          },
+          { ...notes[0], trash: true },
+          { ...notes[1], trash: true },
+          notes[2],
         ],
         selectedNotesIds: [''],
         activeNoteId: '',
@@ -537,10 +553,7 @@ describe('noteSlice', () => {
         notes: [
           notes[0],
           notes[1],
-          {
-            ...notes[2],
-            trash: true,
-          },
+          { ...notes[2], trash: true },
         ],
         selectedNotesIds: [''],
         activeNoteId: '',
@@ -566,7 +579,11 @@ describe('noteSlice', () => {
       }
       const nextState = {
         ...initialStateBeforeTogglingTrashToNotes,
-        notes: [notes[0], { ...notes[1], trash: false }, { ...notes[2], trash: true }],
+        notes: [
+          notes[0],
+          { ...notes[1], trash: false },
+          { ...notes[2], trash: true },
+        ],
         selectedNotesIds: ['1'],
         activeNoteId: '1',
       }
@@ -575,35 +592,32 @@ describe('noteSlice', () => {
       expect(result).toEqual(nextState)
     })
 
-    test('should toggle only payload id trash notes', () => {})
+    test('should toggle only payload id trash notes', () => {
+      const payload = '2'
+      const notes = [
+        createNote({ id: '1', category: '3', favorite: true }),
+        createNote({ id: '2', trash: false }),
+        createNote({ id: '3' }),
+      ]
+      const initialStateBeforeTogglingTrashToNotes = {
+        ...initialState,
+        notes,
+        selectedNotesIds: ['3'],
+      }
+      const nextState = {
+        ...initialStateBeforeTogglingTrashToNotes,
+        notes: [
+          notes[0],
+          { ...notes[1], trash: true },
+          notes[2],
+        ],
+        selectedNotesIds: [''],
+        activeNoteId: '',
+      }
+      const result = reducer(initialStateBeforeTogglingTrashToNotes, toggleTrashNotes(payload))
 
-    const payload = '2'
-    const notes = [
-      createNote({ id: '1', category: '3', favorite: true }),
-      createNote({ id: '2', trash: false }),
-      createNote({ id: '3' }),
-    ]
-    const initialStateBeforeTogglingTrashToNotes = {
-      ...initialState,
-      notes,
-      selectedNotesIds: ['3'],
-    }
-    const nextState = {
-      ...initialStateBeforeTogglingTrashToNotes,
-      notes: [
-        notes[0],
-        {
-          ...notes[1],
-          trash: true,
-        },
-        notes[2],
-      ],
-      selectedNotesIds: [''],
-      activeNoteId: '',
-    }
-    const result = reducer(initialStateBeforeTogglingTrashToNotes, toggleTrashNotes(payload))
-
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
   })
 
   describe('unassignTrash', () => {
@@ -623,10 +637,7 @@ describe('noteSlice', () => {
         ...initialStateBeforeUnassigningTrashFromNotes,
         notes: [
           notes[0],
-          {
-            ...notes[1],
-            trash: false,
-          },
+          { ...notes[1], trash: false },
           notes[2],
         ],
         selectedNotesIds: ['2', '3'],
@@ -656,10 +667,7 @@ describe('noteSlice', () => {
         ...initialStateBeforeUnassigningTrashFromNotes,
         notes: [
           notes[0],
-          {
-            ...notes[1],
-            trash: false,
-          },
+          { ...notes[1], trash: false },
           notes[2],
         ],
         selectedNotesIds: ['3'],
@@ -736,84 +744,140 @@ describe('noteSlice', () => {
     })
   })
 
-  test('should permanently empty trash', () => {
-    const initialStateBeforeEmptyingTRash = {
-      ...initialState,
-      notes: [createNote({ id: '2', trash: true }), createNote({ id: '3' })],
-    }
-    const nextState = {
-      ...initialStateBeforeEmptyingTRash,
-      notes: [createNote({ id: '3' })],
-    }
+  describe('permanentlyEmptyTrash', () => {
+    test('should permanently empty trash', () => {
+      const initialStateBeforeEmptyingTRash = {
+        ...initialState,
+        notes: [createNote({ id: '2', trash: true }), createNote({ id: '3' })],
+      }
+      const nextState = {
+        ...initialStateBeforeEmptyingTRash,
+        notes: [createNote({ id: '3' })],
+      }
 
-    const result = reducer(initialStateBeforeEmptyingTRash, permanentlyEmptyTrash())
+      const result = reducer(initialStateBeforeEmptyingTRash, permanentlyEmptyTrash())
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
+
+    test('should handle empty trash', () => {
+      const initialStateBeforeEmptyingTRash = {
+        ...initialState,
+        notes: [createNote({ id: '3' })],
+      }
+      const result = reducer(initialStateBeforeEmptyingTRash, permanentlyEmptyTrash())
+      expect(result).toEqual(initialStateBeforeEmptyingTRash)
+    })
   })
 
-  test('should prune notes', () => {
-    const initialStateBeforePrune = {
-      ...initialState,
-      notes: [
-        createNote({ id: '1', trash: true, text: '' }),
-        createNote({ id: '2', trash: true, text: '' }),
-        createNote({ id: '3' }),
-      ],
-      selectedNotesIds: ['2'],
-    }
-    const nextState = {
-      ...initialStateBeforePrune,
-      notes: [createNote({ id: '2', trash: true, text: '' }), createNote({ id: '3' })],
-    }
-    const result = reducer(initialStateBeforePrune, pruneNotes())
+  describe('pruneNotes', () => {
+    test('should prune empty trashed notes', () => {
+      const initialStateBeforePrune = {
+        ...initialState,
+        notes: [
+          createNote({ id: '1', trash: true, text: '' }),
+          createNote({ id: '2', trash: true, text: '' }),
+          createNote({ id: '3' }),
+        ],
+        selectedNotesIds: ['2'],
+      }
+      const nextState = {
+        ...initialStateBeforePrune,
+        notes: [createNote({ id: '2', trash: true, text: '' }), createNote({ id: '3' })],
+      }
+      const result = reducer(initialStateBeforePrune, pruneNotes())
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
+
+    test('should not prune non-empty trashed notes', () => {
+      const initialStateBeforePrune = {
+        ...initialState,
+        notes: [
+          createNote({ id: '1', trash: true, text: 'content' }),
+          createNote({ id: '3' }),
+        ],
+      }
+      const result = reducer(initialStateBeforePrune, pruneNotes())
+      expect(result).toEqual(initialStateBeforePrune)
+    })
   })
 
-  test('should set searchValue to payload on searchNotes', () => {
-    const payload = 'searchText'
-    const nextState = {
-      ...initialState,
-      searchValue: payload,
-    }
-    const result = reducer(initialState, searchNotes(payload))
+  describe('searchNotes', () => {
+    test('should set searchValue to payload on searchNotes', () => {
+      const payload = 'searchText'
+      const nextState = {
+        ...initialState,
+        searchValue: payload,
+      }
+      const result = reducer(initialState, searchNotes(payload))
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
+
+    test('should handle empty search value', () => {
+      const payload = ''
+      const nextState = {
+        ...initialState,
+        searchValue: payload,
+      }
+      const result = reducer(initialState, searchNotes(payload))
+      expect(result).toEqual(nextState)
+    })
   })
 
-  test('should set loading true on loadNotes', () => {
-    const nextState = {
-      ...initialState,
-      loading: true,
-    }
-    const result = reducer(initialState, loadNotes())
+  describe('loadNotes', () => {
+    test('should set loading true on loadNotes', () => {
+      const nextState = {
+        ...initialState,
+        loading: true,
+      }
+      const result = reducer(initialState, loadNotes())
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
   })
 
-  test('should set loading false and error to payload on loadNotesError', () => {
-    const payload = 'error'
-    const nextState = {
-      ...initialState,
-      loading: false,
-      error: payload,
-    }
-    const result = reducer(initialState, loadNotesError(payload))
+  describe('loadNotesError', () => {
+    test('should set loading false and error to payload on loadNotesError', () => {
+      const payload = 'error'
+      const nextState = {
+        ...initialState,
+        loading: false,
+        error: payload,
+      }
+      const result = reducer(initialState, loadNotesError(payload))
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
   })
 
-  test('should set value for notes, activeNoteId and selectedNotesIds on loadNotesSuccess', () => {
-    const payload = [createNote({ id: '2', text: '' })]
-    const nextState = {
-      ...initialState,
-      loading: false,
-      notes: payload,
-      activeNoteId: '2',
-      selectedNotesIds: ['2'],
-    }
-    const result = reducer(initialState, loadNotesSuccess({ notes: payload }))
+  describe('loadNotesSuccess', () => {
+    test('should set value for notes, activeNoteId and selectedNotesIds on loadNotesSuccess', () => {
+      const payload = [createNote({ id: '2', text: '' })]
+      const nextState = {
+        ...initialState,
+        loading: false,
+        notes: payload,
+        activeNoteId: '2',
+        selectedNotesIds: ['2'],
+      }
+      const result = reducer(initialState, loadNotesSuccess({ notes: payload }))
 
-    expect(result).toEqual(nextState)
+      expect(result).toEqual(nextState)
+    })
+
+    test('should handle empty notes array', () => {
+      const payload: Note[] = []
+      const nextState = {
+        ...initialState,
+        loading: false,
+        notes: payload,
+        activeNoteId: '',
+        selectedNotesIds: [''],
+      }
+      const result = reducer(initialState, loadNotesSuccess({ notes: payload }))
+      expect(result).toEqual(nextState)
+    })
   })
 })
