@@ -10,6 +10,7 @@ import { sync } from '@/slices/sync'
 export interface NoteItem {
   id: string
   text: string
+  title?: string
   created: string
   lastUpdated: string
   /**
@@ -61,6 +62,10 @@ export interface NoteState {
   error: string
   loading: boolean
   searchValue: string
+  editingNote: {
+    id: string
+    tempTitle: string
+  }
 }
 
 export interface SettingsState {

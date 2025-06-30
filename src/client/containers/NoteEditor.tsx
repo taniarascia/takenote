@@ -90,9 +90,8 @@ export const NoteEditor: React.FC = () => {
         }}
         onBeforeChange={(editor, data, value) => {
           _updateNote({
-            id: activeNote.id,
+            ...activeNote,
             text: value,
-            created: activeNote.created,
             lastUpdated: dayjs().format(),
           })
         }}

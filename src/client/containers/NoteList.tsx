@@ -7,7 +7,7 @@ import { Folder, Shortcuts, ContextMenuEnum } from '@/utils/enums'
 import { NoteListButton } from '@/components/NoteList/NoteListButton'
 import { SearchBar } from '@/components/NoteList/SearchBar'
 import { ContextMenu } from '@/containers/ContextMenu'
-import { getNoteTitle, shouldOpenContextMenu, debounceEvent, isDraftNote } from '@/utils/helpers'
+import { getDisplayTitle, shouldOpenContextMenu, debounceEvent, isDraftNote } from '@/utils/helpers'
 import { useKey } from '@/utils/hooks'
 import {
   permanentlyEmptyTrash,
@@ -15,8 +15,10 @@ import {
   updateActiveNote,
   searchNotes,
   updateSelectedNotes,
+  setNoteEdit,
+  submitNoteEdit,
 } from '@/slices/note'
-import { NoteItem, ReactDragEvent, ReactMouseEvent } from '@/types'
+import { NoteItem, ReactDragEvent, ReactMouseEvent, RootState } from '@/types'
 import { getNotes, getSettings, getCategories } from '@/selectors'
 import { getNotesSorter } from '@/utils/notesSortStrategies'
 
@@ -29,6 +31,7 @@ export const NoteList: React.FC = () => {
   const { activeCategoryId, activeFolder, selectedNotesIds, notes, searchValue } =
     useSelector(getNotes)
   const { categories } = useSelector(getCategories)
+  const { editingNote } = useSelector((state: RootState) => state.noteState)
 
   // ===========================================================================
   // Dispatch
@@ -46,6 +49,8 @@ export const NoteList: React.FC = () => {
     (searchValue: string) => dispatch(searchNotes(searchValue)),
     100
   )
+  const _setNoteEdit = (id: string, tempTitle: string) => dispatch(setNoteEdit({ id, tempTitle }))
+  const _submitNoteEdit = () => dispatch(submitNoteEdit())
 
   // ===========================================================================
   // Refs
@@ -170,10 +175,32 @@ export const NoteList: React.FC = () => {
       </div>
       <div data-testid={TestID.NOTE_LIST} className="note-list">
         {filteredNotes.map((note: NoteItem, index: number) => {
-          let noteTitle: string | React.ReactElement = getNoteTitle(note.text)
+          let noteTitle: string | React.ReactElement
+
+          const isEditing = editingNote.id === note.id
+
+          if (isEditing) {
+            noteTitle = (
+              <input
+                className="note-title-input"
+                value={editingNote.tempTitle}
+                onChange={(e) => _setNoteEdit(note.id, e.target.value)}
+                onBlur={() => _submitNoteEdit()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    _submitNoteEdit()
+                  }
+                }}
+                autoFocus
+              />
+            )
+          } else {
+            noteTitle = getDisplayTitle(note)
+          }
+
           const noteCategory = categories.find((category) => category.id === note.category)
 
-          if (searchValue) {
+          if (!isEditing && searchValue && typeof noteTitle === 'string') {
             const highlightStart = noteTitle.search(re)
 
             if (highlightStart !== -1) {
@@ -189,6 +216,10 @@ export const NoteList: React.FC = () => {
                 </>
               )
             }
+          }
+
+          if (isDraftNote(note)) {
+            noteTitle = <em>{noteTitle}</em>
           }
 
           return (

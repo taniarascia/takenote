@@ -1,6 +1,6 @@
 import { NoteItem } from '@/types'
 
-import { getNoteTitle } from './helpers'
+import { getDisplayTitle } from './helpers'
 import { NotesSortKey } from './enums'
 
 export interface NotesSortStrategy {
@@ -35,8 +35,8 @@ const lastUpdated: NotesSortStrategy = {
 
 const title: NotesSortStrategy = {
   sort: (a: NoteItem, b: NoteItem): number => {
-    const titleA = getNoteTitle(a.text)
-    const titleB = getNoteTitle(b.text)
+    const titleA = getDisplayTitle(a)
+    const titleB = getDisplayTitle(b)
 
     if (titleA === titleB) return 0
 

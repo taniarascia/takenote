@@ -36,9 +36,13 @@ export const getNoteTitle = (text: string): string => {
   return noteText ? noteText[0].trim().split(/\r?\n/)[0] : LabelText.NEW_NOTE
 }
 
+export const getDisplayTitle = (note: NoteItem): string => {
+  return note.title && note.title.trim() !== '' ? note.title.trim() : getNoteTitle(note.text)
+}
+
 export const noteWithFrontmatter = (note: NoteItem, category?: CategoryItem): string =>
   `---
-title: ${getNoteTitle(note.text)}
+title: ${getDisplayTitle(note)}
 created: ${note.created}
 lastUpdated: ${note.lastUpdated}
 category: ${category?.name ?? ''}
@@ -60,7 +64,7 @@ export const downloadNotes = (notes: NoteItem[], categories: CategoryItem[]): vo
         )
       )}`
     )
-    pom.setAttribute('download', `${getNoteTitle(notes[0].text)}.md`)
+    pom.setAttribute('download', `${getDisplayTitle(notes[0])}.md`)
 
     if (document.createEvent) {
       const event = document.createEvent('MouseEvents')
@@ -73,7 +77,7 @@ export const downloadNotes = (notes: NoteItem[], categories: CategoryItem[]): vo
     const zip = new JSZip()
     notes.forEach((note) =>
       zip.file(
-        `${getNoteTitle(note.text)} (${note.id.substring(0, 6)}).md`,
+        `${getDisplayTitle(note)} (${note.id.substring(0, 6)}).md`,
         noteWithFrontmatter(
           note,
           categories.find((category: CategoryItem) => category.id === note.category)
@@ -120,6 +124,7 @@ export const backupNotes = (notes: NoteItem[], categories: CategoryItem[]) => {
 const newNote = (categoryId?: string, folder?: Folder): NoteItem => ({
   id: uuid(),
   text: '',
+  title: '',
   created: dayjs().format(),
   lastUpdated: dayjs().format(),
   category: categoryId,
@@ -216,6 +221,8 @@ export const determineAppClass = (
   let className = 'app'
 
   if (darkTheme) className += ' dark'
+  if (!sidebarVisible) className += ' sidebar-hidden'
+  if (activeFolder === Folder.SCRATCHPAD) className += ' scratchpad-active'
 
   return className
 }
