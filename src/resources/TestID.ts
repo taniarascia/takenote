@@ -25,6 +25,7 @@ export enum TestID {
   NOTE_OPTION_DOWNLOAD = 'note-option-download',
   NOTE_OPTION_FAVORITE = 'note-option-favorite',
   NOTE_OPTION_REMOVE_CATEGORY = 'note-option-remove-category',
+  NOTE_OPTION_RENAME = 'note-option-rename',
   NOTE_OPTION_RESTORE_FROM_TRASH = 'note-option-restore-from-trash',
   NOTE_OPTION_TRASH = 'note-option-trash',
   NOTE_SEARCH = 'note-search',

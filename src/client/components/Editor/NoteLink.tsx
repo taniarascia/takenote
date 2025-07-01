@@ -4,7 +4,7 @@ import { NoteItem } from '@/types'
 import { Errors } from '@/utils/enums'
 import { TestID } from '@resources/TestID'
 
-import { getNoteTitle, getActiveNoteFromShortUuid } from '../../utils/helpers'
+import { getDisplayTitle, getActiveNoteFromShortUuid } from '../../utils/helpers'
 
 export interface NoteLinkProps {
   uuid: string
@@ -14,13 +14,23 @@ export interface NoteLinkProps {
 
 const NoteLink: React.FC<NoteLinkProps> = ({ notes, uuid, handleNoteLinkClick }) => {
   const note = getActiveNoteFromShortUuid(notes, uuid)
-  const title = note !== undefined ? getNoteTitle(note.text) : null
+  const title = note !== undefined ? getDisplayTitle(note) : null
 
   if (note && title)
     return (
-      <a data-testid={TestID.NOTE_LINK_SUCCESS} onClick={(e) => handleNoteLinkClick(e, note)}>
+      <button
+        type="button"
+        className="reference-link-button"
+        data-testid={TestID.NOTE_LINK_SUCCESS}
+        onClick={(e) => handleNoteLinkClick(e, note)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            handleNoteLinkClick(e, note)
+          }
+        }}
+      >
         {title}
-      </a>
+      </button>
     )
 
   return (

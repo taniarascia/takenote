@@ -14,11 +14,12 @@ import {
   updateActiveNote,
   swapFolder,
   removeCategoryFromNotes,
+  setNoteEdit,
 } from '@/slices/note'
 import { getCategories, getNotes } from '@/selectors'
 import { Folder, ContextMenuEnum } from '@/utils/enums'
 import { CategoryItem, NoteItem } from '@/types'
-import category, { setCategoryEdit, deleteCategory } from '@/slices/category'
+import { setCategoryEdit, deleteCategory } from '@/slices/category'
 import { MenuUtilitiesContext } from '@/containers/ContextMenu'
 
 export interface ContextMenuOptionsProps {
@@ -145,6 +146,13 @@ const NotesOptions: React.FC<NotesOptionsProps> = ({ clickedNote }) => {
     copyToClipboard(`{{${shortNoteUuid}}}`)
   }
 
+  const { setOptionsId } = useContext(MenuUtilitiesContext)
+
+  const renameNoteHandler = () => {
+    dispatch(setNoteEdit({ id: clickedNote.id, tempTitle: clickedNote.title ?? '' }))
+    setOptionsId('')
+  }
+
   return !isDraftNote(clickedNote) ? (
     <nav className="options-nav" data-testid={TestID.NOTE_OPTIONS_NAV}>
       {clickedNote.trash && (
@@ -166,6 +174,12 @@ const NotesOptions: React.FC<NotesOptionsProps> = ({ clickedNote }) => {
       )}
       {!clickedNote.scratchpad && !clickedNote.trash && (
         <>
+          <ContextMenuOption
+            dataTestID={TestID.NOTE_OPTION_RENAME}
+            handler={renameNoteHandler}
+            icon={Edit2}
+            text="Rename"
+          />
           <ContextMenuOption
             dataTestID={TestID.NOTE_OPTION_FAVORITE}
             handler={favoriteNoteHandler}

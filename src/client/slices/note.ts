@@ -54,6 +54,10 @@ export const initialState: NoteState = {
   searchValue: '',
   error: '',
   loading: true,
+  editingNote: {
+    id: '',
+    tempTitle: '',
+  },
 }
 
 const noteSlice = createSlice({
@@ -81,7 +85,12 @@ const noteSlice = createSlice({
     updateNote: (state, { payload }: PayloadAction<NoteItem>) => {
       state.notes = state.notes.map((note) =>
         note.id === payload.id
-          ? { ...note, text: payload.text, lastUpdated: payload.lastUpdated }
+          ? {
+              ...note,
+              text: payload.text,
+              title: payload.title ?? note.title,
+              lastUpdated: payload.lastUpdated,
+            }
           : note
       )
     },
@@ -321,6 +330,16 @@ const noteSlice = createSlice({
       ]
       state.loading = false
     },
+
+    setNoteEdit: (state, { payload }: PayloadAction<{ id: string; tempTitle: string }>) => {
+      state.editingNote = payload
+    },
+
+    submitNoteEdit: (state) => {
+      const { id, tempTitle } = state.editingNote
+      state.notes = state.notes.map((n) => (n.id === id ? { ...n, title: tempTitle } : n))
+      state.editingNote = { id: '', tempTitle: '' }
+    },
   },
 })
 
@@ -347,6 +366,8 @@ export const {
   loadNotesError,
   loadNotesSuccess,
   importNotes,
+  setNoteEdit,
+  submitNoteEdit,
 } = noteSlice.actions
 
 export default noteSlice.reducer

@@ -66,7 +66,7 @@ export const CategoryList: React.FC = () => {
   }
 
   const handleCategoryMenuClick = (
-    event: React.MouseEvent<HTMLDivElement, MouseEvent> | ReactMouseEvent,
+    event: ReactMouseEvent | React.KeyboardEvent<HTMLDivElement>,
     categoryId: string = ''
   ) => {
     const clicked = event.target
@@ -77,6 +77,10 @@ export const CategoryList: React.FC = () => {
     if (shouldOpenContextMenu(clicked as Element)) {
       if ('clientX' in event && 'clientY' in event) {
         setOptionsPosition({ x: event.clientX, y: event.clientY })
+      } else {
+        // For keyboard events, position the menu near the target element
+        const rect = (clicked as Element).getBoundingClientRect()
+        setOptionsPosition({ x: rect.right, y: rect.top })
       }
     }
 
@@ -87,10 +91,16 @@ export const CategoryList: React.FC = () => {
     }
   }
 
-  const handleCategoryRightClick = (
-    event: React.MouseEvent<HTMLDivElement, MouseEvent> | ReactMouseEvent,
-    categoryId: string = ''
-  ) => {
+  const handleDocumentClick = (event: MouseEvent) => {
+    const clicked = event.target
+    if (!clicked) return
+
+    if (!contextMenuRef?.current?.contains(clicked as HTMLDivElement)) {
+      setOptionsId('')
+    }
+  }
+
+  const handleCategoryRightClick = (event: ReactMouseEvent, categoryId: string = '') => {
     event.preventDefault()
     handleCategoryMenuClick(event, categoryId)
   }
@@ -131,10 +141,10 @@ export const CategoryList: React.FC = () => {
   // ===========================================================================
 
   useEffect(() => {
-    document.addEventListener('mousedown', handleCategoryMenuClick)
+    document.addEventListener('mousedown', handleDocumentClick)
 
     return () => {
-      document.removeEventListener('mousedown', handleCategoryMenuClick)
+      document.removeEventListener('mousedown', handleDocumentClick)
     }
   })
 
