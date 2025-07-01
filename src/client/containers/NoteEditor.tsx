@@ -42,7 +42,8 @@ export const NoteEditor: React.FC = () => {
   }
 
   const setEditorOverlay = (editor: Editor) => {
-    const query = /\{\{[^}]*}}/g
+    // Bounded, non-nested pattern to prevent potential super-linear backtracking
+    const query = /\{\{[^}\n]{0,500}}}/g
     editor.addOverlay({
       token: function (stream: any) {
         query.lastIndex = stream.pos
