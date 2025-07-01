@@ -24,7 +24,7 @@ interface CategoryOptionProps {
   index: number
   contextMenuRef: React.RefObject<HTMLDivElement>
   handleCategoryMenuClick: (
-    event: React.MouseEvent<HTMLDivElement, MouseEvent> | ReactMouseEvent,
+    event: React.MouseEvent<HTMLDivElement, MouseEvent> | React.KeyboardEvent<HTMLDivElement>,
     categoryId?: string
   ) => void
   handleCategoryRightClick: (
@@ -85,6 +85,8 @@ export const CategoryOption: React.FC<CategoryOptionProps> = ({
           {...draggableProvided.draggableProps}
           ref={draggableProvided.innerRef}
           data-testid={TestID.CATEGORY_LIST_DIV}
+          role="button"
+          tabIndex={0}
           className={determineCategoryClass(category, snapshot.isDragging, activeCategoryId)}
           onClick={() => {
             const notesForNewCategory = notes
@@ -98,6 +100,23 @@ export const CategoryOption: React.FC<CategoryOptionProps> = ({
               _updateActiveCategoryId(category.id)
               _updateActiveNote(defaultActiveNoteId, false)
               _updateSelectedNotes(defaultActiveNoteId, false)
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              const notesForNewCategory = notes
+                .filter((note) => !note.trash && note.category === category.id)
+                .sort(getNotesSorter(notesSortKey))
+
+              const defaultActiveNoteId =
+                notesForNewCategory.length > 0 ? notesForNewCategory[0].id : ''
+
+              if (category.id !== activeCategoryId) {
+                _updateActiveCategoryId(category.id)
+                _updateActiveNote(defaultActiveNoteId, false)
+                _updateSelectedNotes(defaultActiveNoteId, false)
+              }
             }
           }}
           onDoubleClick={() => {
@@ -147,8 +166,16 @@ export const CategoryOption: React.FC<CategoryOptionProps> = ({
           </form>
           <div
             data-testid={TestID.MOVE_CATEGORY}
+            role="button"
+            tabIndex={0}
             className={optionsId === category.id ? 'category-options active' : 'category-options'}
             onClick={(event) => handleCategoryMenuClick(event, category.id)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                handleCategoryMenuClick(event, category.id)
+              }
+            }}
           >
             <MoreHorizontal size={15} className="context-menu-action" />
           </div>

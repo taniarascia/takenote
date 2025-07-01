@@ -18,9 +18,19 @@ const NoteLink: React.FC<NoteLinkProps> = ({ notes, uuid, handleNoteLinkClick })
 
   if (note && title)
     return (
-      <a data-testid={TestID.NOTE_LINK_SUCCESS} onClick={(e) => handleNoteLinkClick(e, note)}>
+      <button
+        type="button"
+        className="reference-link-button"
+        data-testid={TestID.NOTE_LINK_SUCCESS}
+        onClick={(e) => handleNoteLinkClick(e, note)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            handleNoteLinkClick(e, note)
+          }
+        }}
+      >
         {title}
-      </a>
+      </button>
     )
 
   return (

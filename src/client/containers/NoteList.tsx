@@ -94,7 +94,10 @@ export const NoteList: React.FC = () => {
     event.dataTransfer.setData('text/plain', noteId)
   }
 
-  const handleNoteOptionsClick = (event: ReactMouseEvent, noteId: string = '') => {
+  const handleNoteOptionsClick = (
+    event: ReactMouseEvent | React.KeyboardEvent<HTMLDivElement>,
+    noteId: string = ''
+  ) => {
     const clicked = event.target
 
     // Make sure we aren't getting any null values. Any element clicked should be a sub-class of element
@@ -102,9 +105,13 @@ export const NoteList: React.FC = () => {
 
     // Ensure the clicked target is supposed to open the context menu
     if (shouldOpenContextMenu(clicked as Element)) {
-      // note: don't check for MouseEvent because Cypress MouseEvent !== Window.MouseEvent
+      // For mouse events, use the click position
       if ('pageX' in event && 'pageY' in event) {
         setOptionsPosition({ x: event.pageX, y: event.pageY })
+      } else {
+        // For keyboard events, position near the target element
+        const rect = (clicked as Element).getBoundingClientRect()
+        setOptionsPosition({ x: rect.right, y: rect.top })
       }
     }
 
@@ -145,15 +152,25 @@ export const NoteList: React.FC = () => {
 
   const showEmptyTrash = activeFolder === Folder.TRASH && filteredNotes.length > 0
 
+  // Update the document event listener to handle only mouse events
+  const handleDocumentClick = (event: MouseEvent) => {
+    const clicked = event.target
+    if (!clicked) return
+
+    if (!contextMenuRef.current || !contextMenuRef.current.contains(clicked as HTMLDivElement)) {
+      setOptionsId('')
+    }
+  }
+
   // ===========================================================================
   // Hooks
   // ===========================================================================
 
   useEffect(() => {
-    document.addEventListener('mousedown', handleNoteOptionsClick)
+    document.addEventListener('mousedown', handleDocumentClick)
 
     return () => {
-      document.removeEventListener('mousedown', handleNoteOptionsClick)
+      document.removeEventListener('mousedown', handleDocumentClick)
     }
   })
 
@@ -229,12 +246,25 @@ export const NoteList: React.FC = () => {
                 selectedNotesIds.includes(note.id) ? 'note-list-each selected' : 'note-list-each'
               }
               key={note.id}
+              role="button"
+              tabIndex={0}
+              aria-selected={selectedNotesIds.includes(note.id)}
               onClick={(event) => {
                 event.stopPropagation()
 
                 _updateSelectedNotes(note.id, event.metaKey)
                 _updateActiveNote(note.id, event.metaKey)
                 _pruneNotes()
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  event.stopPropagation()
+
+                  _updateSelectedNotes(note.id, event.metaKey)
+                  _updateActiveNote(note.id, event.metaKey)
+                  _pruneNotes()
+                }
               }}
               onContextMenu={(event) => handleNoteRightClick(event, note.id)}
               draggable={note.text !== ''}
@@ -261,8 +291,18 @@ export const NoteList: React.FC = () => {
                   <div
                     // TODO: make testID based off of index when we add that to a NoteItem object
                     data-testid={TestID.NOTE_OPTIONS_DIV + index}
+                    role="button"
+                    tabIndex={0}
                     className={optionsId === note.id ? 'note-options selected' : 'note-options'}
                     onClick={(event) => handleNoteOptionsClick(event, note.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        handleNoteOptionsClick(event, note.id)
+                      }
+                    }}
+                    aria-expanded={optionsId === note.id}
+                    aria-label="Note options"
                   >
                     <MoreHorizontal aria-hidden="true" size={15} className="context-menu-action" />
                     <span className="sr-only">Note options</span>

@@ -14,13 +14,12 @@ import {
   updateActiveNote,
   swapFolder,
   removeCategoryFromNotes,
-  updateNote,
   setNoteEdit,
 } from '@/slices/note'
 import { getCategories, getNotes } from '@/selectors'
 import { Folder, ContextMenuEnum } from '@/utils/enums'
 import { CategoryItem, NoteItem } from '@/types'
-import category, { setCategoryEdit, deleteCategory } from '@/slices/category'
+import { setCategoryEdit, deleteCategory } from '@/slices/category'
 import { MenuUtilitiesContext } from '@/containers/ContextMenu'
 
 export interface ContextMenuOptionsProps {
