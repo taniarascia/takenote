@@ -74,11 +74,12 @@ async function build() {
   if (!entry || !entry[1].cssBundle) throw new Error('Expected production JS and CSS outputs.')
   const publicPath = (file) =>
     '/' + path.relative(web, path.resolve(root, file)).split(path.sep).join('/')
+  // Preserve the upstream HTML mount points: context menus render outside #root via a portal.
   await fs.writeFile(
     path.join(web, 'index.html'),
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Private notes on Holm. An independent deployment of TakeNote by Tania Rascia and contributors."><title>Notes</title><link rel="stylesheet" href="' +
       publicPath(entry[1].cssBundle) +
-      '"></head><body><div id="root"></div><script defer src="' +
+      '"></head><body><div id="root"></div><div id="context-menu"></div><script defer src="' +
       publicPath(entry[0]) +
       '"></script></body></html>\n'
   )

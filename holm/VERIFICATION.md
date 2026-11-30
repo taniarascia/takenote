@@ -7,7 +7,7 @@ Date: 2026-11-30. This is a **test deployment of the first Holm integration**, n
 - URL: <https://mer-notes.fazt.sh>
 - App ID: `holm_app_LPLCZZhNDbsi`
 - Display name: **Notes**. The existing host and app ID are unchanged.
-- Latest deployment: **generation 6**, Holm App Spec v1, 25 deployed files (about 3.3 MB uncompressed).
+- Latest deployment: **generation 7**, Holm App Spec v1, 25 deployed files (about 3.3 MB uncompressed).
 - Peer: `zyt-space`; host is within the existing Space grant.
 - The initial deployment did not use `--force`. Later updates used it only for this same newly created app.
 - CLI: 0.321.0; target node reports 0.325.0. Validation and deployment succeeded despite the version warning. Neither binary was upgraded.
@@ -80,9 +80,23 @@ The generated welcome note now mirrors TakeNote's original introduction, source 
 
 Exact untouched copies of both previous Holm welcome templates refresh on read. Customized notes and unrelated IDs are preserved, and reads do not write to storage. A capacity guard retains the shorter old template if expanding it would exceed a nearly full workspace's existing size limit. Unit/API tests cover both template versions, the preservation boundary and capacity guard; the browser suite verifies the feature tour and all 13 rendered Markdown bullets.
 
+## Context-menu fix (generation 7)
+
+The note and category three-dot menus both reproduced a blank editor in the generation-6 Holm build: opening either menu raised React error #200 and unmounted `#root`. The original demo path, checked with the existing local compatibility runner in disposable browser contexts, opened both menus without errors.
+
+The Holm HTML generator had omitted the upstream `public/template.html` mount point `<div id="context-menu"></div>`. The unchanged `ContextMenu.tsx` calls `ReactDOM.createPortal` with that element; without it the portal target is null. `scripts/build-holm.cjs` now preserves this sibling of `#root`. No shared menu components, storage behavior or original build configuration were changed.
+
+The expanded browser suite failed against the old bundle with the reproduced React error, then passed after rebuilding. It now exercises both three-dot and right-click menus, note favorite toggling, category renaming, menu dismissal, autosave and continued editor rendering without browser errors. The 103 Jest tests and 41 adapter tests also pass; the Holm build, identity generation, validation and targeted code-formatting checks pass.
+
+Deployed with the user's approval as generation 7 to the same `holm_app_LPLCZZhNDbsi` / `mer-notes.fazt.sh`, after confirming the host/app mapping and deployment authority. The node accepted 25 files (3,466,963 bytes). The deployment updated application files only; no Git release was published. Consult branch history for source commit/push status.
+
+Live checks confirmed the restored mount point in the served HTML, a working landing page, and signed-out `/api/me` returning 401 with `Cache-Control: no-store`. A disposable browser loaded the deployed editor assets with browser-intercepted fixture API replies: both note/category three-dot and right-click menus opened and dismissed without clearing the editor, JavaScript errors or CSP violations. These assistant-run checks did not access or write real authenticated storage.
+
+**User confirmation:** after deployment, Merin reported testing the signed-in account and that everything worked fine. In the context of the reported menu bug, this confirms the fix in a real signed-in session. Detailed persistence, cross-browser, two-account isolation and conflict acceptance results were not individually reported.
+
 ## Required real-account acceptance
 
-**Not yet performed:** actual authenticated writes/reads, persistence and two-member isolation on the production Holm node. The developer must sign in through the node's real provider; no user cookies or credentials were extracted or test sessions minted.
+**Partially verified:** the user confirmed the deployed menu fix works while signed in. The full checklist below still needs explicit results; the confirmation is not treated as proof of every storage/isolation scenario. No user cookies or credentials were extracted or test sessions minted.
 
 Use disposable content first:
 
