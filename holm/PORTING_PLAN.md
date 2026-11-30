@@ -197,7 +197,7 @@ Before shipping:
 - [x] Current CLI validated/deployed successfully; `holm app validate ./holm --spec-v1` passes.
 - [x] Deployed to an allowed host; URL/app ID recorded in VERIFICATION.md. Team tracker update remains manual.
 - [x] Upstream TakeNote name/logo restored per the user's clarification; Holm identity generated and deployed as generation 8. See VERIFICATION.md for checks performed.
-- [ ] Tag `holm/v0.1.0` contains built files and installs on a clean node with `holm app install github.com/<owner>/<repo>/holm@v0.1.0`.
+- [x] Tag `holm/v0.1.0` contains built files and was installed from Git as a new app/host on the existing test node without a build. See VERIFICATION.md for the commit, checksum and verification boundary.
 - [ ] 60-second demo, upstream PR linked to #632 (or credited maintained fork), and Holm gap report prepared.
 
-The initial planning step made no deployment or repository publication. The subsequent implementation has been deployed; consult git history and the fork for source commit/push status. No release tag, upstream PR or additional maintainer message has been made. Real-account acceptance, upstream build/Docker/Cypress verification, release packaging and the demo video remain outstanding.
+The initial planning step made no deployment or repository publication. The implementation is now deployed with user-reported real-account acceptance; source is pushed on `holm-adapter`, and the separate `holm/v0.1.0` packaging tag is published and install-tested. No upstream PR or additional maintainer message has been made. Legacy build/Docker/Cypress environment verification is deferred at the user's request. The user requested no tracker edit, chose to skip the demo video, and will report findings to Jikku in a meeting. Those choices do not establish that the original program requirements were completed or waived; see VERIFICATION.md for the current scope and evidence.

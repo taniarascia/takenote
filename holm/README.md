@@ -78,15 +78,19 @@ Only `web/` is public. Source, test fixtures and build tools outside `web/` are 
 
 ### Git installation / release tags
 
-No installable release has been published yet. Before tagging `holm/v0.1.0`, include built `web/`, `api/main.js` and `holm.generated.json` in the release commit (they are ignored during development), alongside `holm.json`, the icon, docs and licence. Preserve `web/LICENSE.txt` and generated dependency legal notices.
+The `holm/v0.1.0` release tag contains the built `web/`, bundled `api/main.js`, `holm.generated.json`, app configuration, icon, documentation and licences. No npm install, compiler or Node runtime is required on the Holm node.
 
-After such a tag is pushed **to your fork**, users can install without a build step:
+Install from the maintained fork on a host permitted by your Space:
 
 ```sh
-holm @<peer> app install github.com/<owner>/takenote/holm@v0.1.0 --host <allowed-host>
+holm @<peer> app install github.com/merinm488/takenote/holm@v0.1.0 --host <allowed-host>
 ```
 
-The adapter does not push commits, create releases or change the upstream repository automatically. The upstream PR and 60-second demo remain separate deliverables.
+Use a new host for a separate installation. Do not use this command to replace an unrelated app or assume it migrates data from an existing directory deployment. The main test deployment remains at `https://mer-notes.fazt.sh`; its host/app ID are not changed by the release installation test.
+
+The development branch keeps generated files ignored. Release tags point to separate packaging commits with built output, `LICENSE`, `web/LICENSE.txt` and dependency legal notices included. Published version tags are immutable; never move one to different bytes, because Holm pins the release checksum. See [tagged release notes](https://github.com/merinm488/takenote/blob/holm/v0.1.0/holm/RELEASE.md) for package details and the current source branch's VERIFICATION.md for the successful fresh-install test and its scope.
+
+This early adapter release is not an upstream TakeNote release or a claim that the deferred original production/Docker/Cypress checks passed. No upstream PR or AppStore publication is part of packaging it.
 
 ## Privacy and storage
 

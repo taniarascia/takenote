@@ -11,7 +11,7 @@ Date: 2026-11-30. This is a **test deployment of the first Holm integration**, n
 - Peer: `zyt-space`; host is within the existing Space grant.
 - The initial deployment did not use `--force`. Later updates used it only for this same newly created app.
 - CLI: 0.321.0; target node reports 0.325.0. Validation and deployment succeeded despite the version warning. Neither binary was upgraded.
-- Source branch: `holm-adapter`; consult git history and the fork for commit/push status. No release tag, upstream PR, AppStore submission or additional maintainer message has been made.
+- Source branch: `holm-adapter`; restored-branding source committed/pushed as `93c5af52fb6b67b3ae41d94823376807f82f9323`. The separate installable `holm/v0.1.0` tag is published and tested below. No upstream PR, AppStore submission or additional maintainer message has been made.
 
 ## Automated checks
 
@@ -102,9 +102,38 @@ The generated welcome also recognizes the exact previous Notes feature tour, in 
 
 The 103 Jest tests, 42 adapter tests, expanded browser suite, production build, identity generation and Holm validation pass locally. Browser checks compare served landing/footer/favicon/PWA artwork byte-for-byte with upstream files and verify TakeNote titles and welcome text.
 
-With the user's explicit approval, this build was deployed as generation 8 to the same `holm_app_LPLCZZhNDbsi` / `mer-notes.fazt.sh`, after checking ownership and validation. The node accepted 28 files (3,496,143 bytes). No commit, push or release was made for this branding change.
+With the user's explicit approval, this build was deployed as generation 8 to the same `holm_app_LPLCZZhNDbsi` / `mer-notes.fazt.sh`, after checking ownership and validation. The node accepted 28 files (3,496,143 bytes). The deployment itself did not commit/push source or publish a release; subsequent source/tag publication is recorded below.
 
 A live browser confirmed the TakeNote document/footer/manifest names, original artwork bytes, and the real node sign-in page displaying TakeNote. Anonymous `/api/me` remains 401 with `Cache-Control: no-store`. Deployed editor/welcome/About rendering and both menus also passed with browser-intercepted fixture API replies, without JavaScript or CSP errors. Those editor checks did not access or modify real authenticated storage.
+
+## Git-installable release v0.1.0
+
+Published with the user's approval:
+
+- Git address: `github.com/merinm488/takenote/holm@v0.1.0`.
+- Tag: `holm/v0.1.0` (annotated, immutable).
+- Packaging commit: `95d7607fd54e5dfcc040d54d9beee05f7338a647`, based on source commit `93c5af52fb6b67b3ae41d94823376807f82f9323`.
+- Includes built `web/`, bundled `api/main.js`, generated identity, configuration/icon, original `LICENSE`, public `web/LICENSE.txt`, and dependency legal notices. No `.env` or `node_modules` was committed. A targeted secret-pattern scan passed; this is not a complete security audit.
+- The package was committed in a separate detached worktree and pushed as a tag, keeping generated files out of the source-only `holm-adapter` branch.
+
+A fresh clone of the published tag contained all required artifacts and passed `holm app validate --spec-v1` without installing dependencies or running a build. Then the following actual Git installation succeeded:
+
+```sh
+holm @zyt-space app install github.com/merinm488/takenote/holm@v0.1.0 --host mer-takenote-install-test.fazt.sh
+```
+
+- Test host: <https://mer-takenote-install-test.fazt.sh>.
+- New app ID: `holm_app_f5oSbW2zXmrI`; source reported by node: `git`.
+- Resolved commit: `95d7607fd54e5dfcc040d54d9beee05f7338a647`; version: `0.1.0`.
+- Recorded checksum: `h1:/ZhfoFFJ0zQG9UVoy//NxUYOY/bS+U9jb3bSRZB6/4k=`.
+- Installed v1 deployment: 28 files, 3,496,143 bytes.
+- CLI 0.321.0 / target node 0.325.0; no upgrade or build step was performed during installation.
+
+Live verification on the newly installed app passed: TakeNote title/manifest and landing; served JS/CSS/images/favicons/legal notices byte-identical to the fresh tag clone; all four private GET endpoints and anonymous sync POST return 401; private responses use `no-store`; unknown API and source/test-file URLs return 404; the signed-out editor redirects to the homepage; the real node sign-in page displays TakeNote. Editor/welcome/Settings rendering and both menus passed with browser-intercepted fixture API replies, without JavaScript/CSP errors or real authenticated writes. An initial navigation waiting for the full page-load event timed out; subsequent HTTP and DOM-ready browser checks passed without changing app or CDN configuration.
+
+**Scope:** this was a fresh app installation on the existing test node, not a newly provisioned node or a repeat of real-account storage acceptance on the new test app. The user's real-account acceptance on the main deployment remains recorded separately below. The separate unlisted test installation is retained for inspection. The main `mer-notes.fazt.sh` app retained ID `holm_app_LPLCZZhNDbsi`, source `deploy`, generation 8 and its previous update timestamp; it was not replaced or redeployed.
+
+Evidence files: `/tmp/takenote-v010-install.json`, `/tmp/takenote-v010-fresh-validation.log`, `/tmp/takenote-v010-installed-info.json`, `/tmp/takenote-v010-main-info.json`, `/tmp/takenote-v010-install-smoke.log`; fresh clone `/tmp/takenote-tag-check.DgXCT0/repo`. Temporary files may later be removed; the commit, checksum and result are recorded here. Never move the published version tag; changes require a new version.
 
 ## Real-account acceptance
 
@@ -136,7 +165,6 @@ The user approved committing/pushing the current source and publishing/testing t
 - Complete any remaining core-feature coverage (such as trash/restore, category ordering, shortcuts and note links); the live-account checklist above is user-verified.
 - Review of limits and release readiness; stress/limit behavior on the real node has not been established.
 - Team tracker update with the deployed URL and issue link.
-- Installable `holm/v0.1.0` release commit/tag including generated output, and a clean-node install test.
 - 60-second demo and upstream PR, or a credited maintained fork according to the maintainer's response.
 
 The implementation does not provide mobile support, offline queues, automatic conflict merging, version history or automatic backups. Keep exported backups of important notes while testing.
