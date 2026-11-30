@@ -4,9 +4,10 @@ import { Tab } from './Tab'
 
 export interface TabsProps {
   children: JSX.Element[]
+  extraNavigation?: React.ReactNode
 }
 
-export const Tabs: React.FC<TabsProps> = ({ children }) => {
+export const Tabs: React.FC<TabsProps> = ({ children, extraNavigation }) => {
   const [activeTab, setActiveTab] = useState('Preferences')
 
   return (
@@ -25,6 +26,7 @@ export const Tabs: React.FC<TabsProps> = ({ children }) => {
             />
           )
         })}
+        {extraNavigation}
       </nav>
       <div className="tab-content">
         {children.map((child) => {

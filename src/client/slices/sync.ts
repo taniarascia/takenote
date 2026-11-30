@@ -21,6 +21,11 @@ const syncSlice = createSlice({
       state.syncing = true
     },
 
+    holmSyncStarted: (state) => {
+      state.syncing = true
+      state.error = ''
+    },
+
     syncError: (state, { payload }: PayloadAction<string>) => {
       state.syncing = false
       state.error = payload
@@ -34,6 +39,6 @@ const syncSlice = createSlice({
   },
 })
 
-export const { sync, syncError, syncSuccess, setPendingSync } = syncSlice.actions
+export const { sync, syncError, syncSuccess, setPendingSync, holmSyncStarted } = syncSlice.actions
 
 export default syncSlice.reducer

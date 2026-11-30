@@ -1,0 +1,23 @@
+{
+  "name": "notes",
+  "title": "Notes",
+  "description": "Private notes on Holm. An independent TakeNote deployment, credited to Tania Rascia and contributors.",
+  "themeColor": "#334a64",
+  "iconStyle": "paper",
+  "web": {
+    "spa": true,
+    "inject": {
+      "analytics": false
+    },
+    "headers": [
+      {
+        "path": "/*",
+        "set": {
+          "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff"
+        }
+      }
+    ]
+  }
+}

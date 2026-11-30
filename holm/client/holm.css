@@ -1,0 +1,112 @@
+.holm-save-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  max-width: min(55vw, 760px);
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+.holm-save-status [role='alert'] {
+  color: #ba3030;
+  max-width: 460px;
+}
+.dark .holm-save-status [role='alert'] {
+  color: #ffacac;
+}
+.holm-save-status button {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+}
+.settings-modal .tab-list a.tab {
+  color: inherit;
+  text-decoration: none;
+}
+.settings-modal .tab-list a.tab:focus-visible {
+  outline: 2px solid #5183f5;
+  outline-offset: 2px;
+}
+.holm-landing-page .footer .holm-disclosure {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  opacity: 0.85;
+  margin: 1rem auto 0;
+}
+.holm-landing-page {
+  position: relative;
+}
+.holm-landing-account {
+  position: absolute;
+  top: 20px;
+  right: clamp(16px, 3vw, 40px);
+  z-index: 20;
+  text-align: left;
+}
+.holm-landing-account .holm-avatar-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #dce1e8;
+  border-radius: 50%;
+  background: #fff;
+  color: #404040;
+  cursor: pointer;
+}
+.holm-avatar-button img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.holm-landing-account .holm-avatar-button:hover {
+  background: #f4f6f9;
+  border-color: #aab4c2;
+}
+.holm-avatar-button:focus-visible,
+.holm-account-panel a:focus-visible,
+.holm-account-panel button:focus-visible {
+  outline: 2px solid #5183f5;
+  outline-offset: 3px;
+}
+.holm-account-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border: 1px solid #dce1e8;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(25, 35, 50, 0.12);
+}
+.holm-account-panel a,
+.holm-account-panel button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #404040;
+  text-align: left;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.holm-account-panel a:hover,
+.holm-account-panel button:hover {
+  color: #262e3a;
+  background: #f4f6f9;
+}
+.holm-account-name {
+  display: block;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #eceff3;
+  color: #667085;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
