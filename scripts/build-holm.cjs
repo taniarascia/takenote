@@ -77,11 +77,27 @@ async function build() {
   // Preserve the upstream HTML mount points: context menus render outside #root via a portal.
   await fs.writeFile(
     path.join(web, 'index.html'),
-    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Private notes on Holm. An independent deployment of TakeNote by Tania Rascia and contributors."><title>Notes</title><link rel="stylesheet" href="' +
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Private notes on Holm. An independent deployment of TakeNote by Tania Rascia and contributors."><title>TakeNote</title><link rel="icon" href="/favicon.ico"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/logo192.png"><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="' +
       publicPath(entry[1].cssBundle) +
       '"></head><body><div id="root"></div><div id="context-menu"></div><script defer src="' +
       publicPath(entry[0]) +
       '"></script></body></html>\n'
+  )
+  // Reuse upstream artwork verbatim for browser/PWA icons. Authored head tags take
+  // precedence over Holm's generated links; node-owned pages use holm.symbol.svg.
+  await Promise.all(
+    ['favicon.ico', 'logo192.png', 'logo512.png'].map((file) =>
+      fs.copyFile(path.join(root, 'public', file), path.join(web, file))
+    )
+  )
+  await fs.copyFile(
+    path.join(root, 'src/resources/assets/logo-square-color.svg'),
+    path.join(web, 'favicon.svg')
+  )
+  const manifest = JSON.parse(await fs.readFile(path.join(root, 'public/manifest.json'), 'utf8'))
+  await fs.writeFile(
+    path.join(web, 'manifest.json'),
+    JSON.stringify({ ...manifest, name: 'TakeNote', short_name: 'TakeNote' }, null, 2) + '\n'
   )
   await fs.copyFile(path.join(root, 'LICENSE'), path.join(web, 'LICENSE.txt'))
   await esbuild.build({

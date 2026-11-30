@@ -1,7 +1,7 @@
 import React from 'react'
 import { isMobile } from 'react-device-detect'
-import { isHolm, displayName, BackendAccountMenu, BackendSignup, BackendCredits } from '@/backend'
 
+import { isHolm, displayName, BackendAccountMenu, BackendSignup, BackendCredits } from '@/backend'
 import lightScreen from '@resources/assets/screenshot-light.png'
 import darkScreen from '@resources/assets/screenshot-dark.png'
 import squareLogo from '@resources/assets/logo-square-white.svg'
@@ -28,7 +28,7 @@ export const LandingPage: React.FC = () => {
       <section className="content">
         <div className="container-small">
           <div className="lead">
-            <img src={isHolm ? '/icon-192.png' : logo} height="200" width="200" alt={displayName} />
+            <img src={logo} height="200" width="200" alt={displayName} />
             <h1>
               The Note Taking App
               <br /> for Developers
@@ -140,7 +140,7 @@ export const LandingPage: React.FC = () => {
               <li>
                 {isHolm ? (
                   <>
-                    <strong>Holm sign-in</strong> - use the node's login without setting up a
+                    <strong>Holm sign-in</strong> - use the node&#39;s login without setting up a
                     separate GitHub OAuth app or granting private-repository access
                   </>
                 ) : (
@@ -160,7 +160,7 @@ export const LandingPage: React.FC = () => {
 
       <footer className="footer">
         <div className="container-small">
-          <img src={isHolm ? '/icon-192.png' : squareLogo} alt={displayName} className="logo" />
+          <img src={squareLogo} alt={displayName} className="logo" />
           <p>
             <strong>{displayName}</strong>
           </p>

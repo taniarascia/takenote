@@ -7,15 +7,16 @@ import {
   WELCOME_TEXT,
   LEGACY_WELCOME_TEXT,
   PREVIOUS_WELCOME_TEXT,
+  PREVIOUS_FEATURE_WELCOME_TEXT,
   refreshGeneratedWelcome,
 } from '../shared/welcome.mjs'
 import app from '../server/main.mjs'
 import { memoryStore, request } from './fixtures.mjs'
 
-test('new welcome copy uses Notes and removes the requested boilerplate', () => {
+test('new welcome copy restores TakeNote and keeps the requested boilerplate removed', () => {
   const welcome = initialWorkspace().notes.find((note) => note.id === WELCOME_NOTE_ID)
   assert.equal(welcome.text, WELCOME_TEXT)
-  assert(welcome.text.startsWith('# Welcome to Notes'))
+  assert(welcome.text.startsWith('# Welcome to TakeNote!'))
   for (const removed of [
     'Merin Notes',
     'operator',
@@ -54,6 +55,7 @@ test('welcome keeps the original feature tour and updates only deployment-relate
 for (const [version, previousText] of [
   ['first', LEGACY_WELCOME_TEXT],
   ['short Notes', PREVIOUS_WELCOME_TEXT],
+  ['Notes feature tour', PREVIOUS_FEATURE_WELCOME_TEXT],
 ]) {
   test(
     'reads refresh the exact ' + version + ' generated welcome without writing storage',
@@ -84,7 +86,7 @@ for (const [version, previousText] of [
 }
 
 test('customized welcome notes and unrelated notes are never rewritten', () => {
-  for (const text of [LEGACY_WELCOME_TEXT, PREVIOUS_WELCOME_TEXT]) {
+  for (const text of [LEGACY_WELCOME_TEXT, PREVIOUS_WELCOME_TEXT, PREVIOUS_FEATURE_WELCOME_TEXT]) {
     const edited = { id: WELCOME_NOTE_ID, text: text + '\nMy own edits' }
     const unrelated = { id: 'my-note', text }
     assert.equal(refreshGeneratedWelcome(edited), edited)

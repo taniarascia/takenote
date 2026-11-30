@@ -12,7 +12,7 @@ Status: the first optional login/storage integration is implemented and deployed
 
 Add an optional Holm deployment, not a replacement application. Preserve the editor layout, note/category model, Markdown preview, search, favorites, trash, scratchpad, note links, import/export and keyboard shortcuts.
 
-Existing npm commands, Docker configuration, demo mode and GitHub-backed mode retain their behavior. No dependency upgrades, broad refactors or reformatting in this PR. MIT licence and original attribution remain intact. Public distribution under the existing name/logo needs the maintainer's agreement per the port program; otherwise choose an independent name with attribution.
+Existing npm commands, Docker configuration, demo mode and GitHub-backed mode retain their behavior. No dependency upgrades, broad refactors or reformatting in this PR. MIT licence and original attribution remain intact. The user subsequently clarified that this port should retain the original TakeNote name/logo; the local build follows that instruction without claiming maintainer endorsement. See README.md for the current branding decision and VERIFICATION.md for deployment status.
 
 Holm-specific UI differences are limited to sign-in/account/sign-out, accurate persistence/privacy wording, and reliable save/error/conflict feedback. Do not describe the Holm edition as localStorage-only or promise that the node operator cannot access its data.
 
@@ -196,7 +196,7 @@ Before shipping:
 - [x] Separate production build uses pinned tools; no secrets, runtime Node APIs or eval dev bundles deployed.
 - [x] Current CLI validated/deployed successfully; `holm app validate ./holm --spec-v1` passes.
 - [x] Deployed to an allowed host; URL/app ID recorded in VERIFICATION.md. Team tracker update remains manual.
-- [x] Original icon and independent branding used; identity generated.
+- [x] Upstream TakeNote name/logo restored per the user's clarification; Holm identity generated and deployed as generation 8. See VERIFICATION.md for checks performed.
 - [ ] Tag `holm/v0.1.0` contains built files and installs on a clean node with `holm app install github.com/<owner>/<repo>/holm@v0.1.0`.
 - [ ] 60-second demo, upstream PR linked to #632 (or credited maintained fork), and Holm gap report prepared.
 

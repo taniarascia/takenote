@@ -11,7 +11,7 @@ import './holm.css'
 export { mergeImportedWorkspace } from '../shared/import.mjs'
 
 export const isHolm = true
-export const displayName = 'Notes'
+export const displayName = 'TakeNote'
 export const canonicalURL = window.location.origin
 export const autosaveInterval = null
 

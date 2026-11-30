@@ -9,7 +9,6 @@ import { PublicRoute } from '@/router/PublicRoute'
 import { PrivateRoute } from '@/router/PrivateRoute'
 import { getAuth } from '@/selectors'
 import { login } from '@/slices/auth'
-
 import { isHolm, displayName, canonicalURL } from '@/backend'
 
 const isDemo = !isHolm && process.env.DEMO

@@ -11,6 +11,7 @@ const config = JSON.parse(await readFile(new URL('../holm.json', import.meta.url
 const securityHeaders = config.web.headers[0].set
 const types = {
   '.html': 'text/html',
+  '.json': 'application/json',
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',

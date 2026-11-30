@@ -2,13 +2,13 @@
 
 This is an independent deployment of [TakeNote](https://github.com/taniarascia/takenote), created by **Tania Rascia and contributors**, under its original MIT licence. The existing demo, GitHub backend, npm scripts and Docker configuration are retained. Holm is an additional, explicitly selected build target.
 
-The test deployment uses the independent name **Notes** and an original notebook icon; it is not an official TakeNote service. Maintainer outreach: [#632](https://github.com/taniarascia/takenote/issues/632).
+The Holm build retains the original **TakeNote** name and logo, following the user's clarified instructions. Attribution remains intact; this does not imply an official TakeNote service or maintainer endorsement. Maintainer outreach: [#632](https://github.com/taniarascia/takenote/issues/632). See VERIFICATION.md for whether the latest branding changes have been deployed.
 
 **Status:** first login/storage integration deployed for testing, not a completed upstream release. See [VERIFICATION.md](VERIFICATION.md) for checks performed and remaining manual verification. The earlier audit is in [BASELINE.md](BASELINE.md), and the design is in [PORTING_PLAN.md](PORTING_PLAN.md).
 
 ## What this version does
 
-- Reuses TakeNote's original landing-page structure, styles, screenshots and feature list. Only Holm-specific storage/login wording, temporary public branding, and a small top-right avatar/account menu differ. The landing page remains accessible while signed in.
+- Reuses TakeNote's original landing-page structure, styles, screenshots and feature list. Only Holm-specific storage/login wording and a small top-right avatar/account menu differ. The landing page remains accessible while signed in.
 - Uses the Holm node's sign-in and POST sign-out endpoints. Account management is available as **Your Sign-Ins** in the Settings sidebar and landing avatar menu; the editor toolbar retains the original saved-at timestamp.
 - Stores notes, categories and category order in **member-private DS storage**.
 - Keeps the editor, Markdown, search, favorites, scratchpad, trash, keyboard shortcuts and download UI.
@@ -21,9 +21,9 @@ The test deployment uses the independent name **Notes** and an original notebook
 
 ## Branding decision
 
-The program says: **“List an app as `<App> for Holm` only after the maintainer agrees. Otherwise pick a new name and credit the original.”** It does not require waiting for a rejection before choosing an independent listing name. It also does not explicitly resolve use of original branding on a maintainer-review preview.
+The earlier Holm preview used **Notes** and a separate notebook icon. The user subsequently clarified that this port should retain the original name and logo, so both build targets now use **TakeNote**. This supersedes the earlier local branding decision; it is not a claim that the upstream maintainer replied or endorsed the deployment. Any AppStore publication remains a separate approval step.
 
-The original/default build retains TakeNote's name and logo. The user selected **Notes** as the independent name for this Holm deployment. That choice is not a claim that the maintainer declined collaboration. Use of TakeNote's branding for a future public listing still requires confirmation; no maintainer permission or endorsement is implied.
+The landing page and footer reuse the original color and white SVGs. Browser favicons and home-screen artwork are copied from upstream assets, with explicit icon/manifest links that take precedence over Holm head injection. `holm.symbol.svg` is the original color logo's filled path normalized using `holm app identity symbol`; Holm-generated identity assets use that mark and the original blue `#5183f5`. The existing host and app ID should be retained on redeployment.
 
 ## Build locally
 
@@ -43,7 +43,7 @@ holm app validate ./holm --spec-v1
 
 `build:holm` uses pinned esbuild/Dart Sass, selects the Holm backend modules through explicit build aliases, and defines `TAKENOTE_BACKEND=holm`. It does not load `.env`, so a local `DEMO=true` does not accidentally produce a demo deployment. It produces a production bundle without eval source maps or dev-server code.
 
-- Frontend output: `holm/web/` (owned/replaced by this build).
+- Frontend output: `holm/web/` (owned/replaced by this build). Original favicon/logo files and an authored `manifest.json` are included; identity generation deliberately preserves the authored favicons.
 - Backend output: `holm/api/main.js` (bundled standard Fetch handler; no Node runtime required on the node).
 - Original `dist/`, Webpack configs, root lockfile and root dependency versions are not changed by this build.
 - `holm/tooling/package-lock.json` pins only the optional build/test tools.
@@ -120,7 +120,7 @@ Not included: live collaborative editing, automatic conflict merging, offline wr
 
 ## Display-copy updates
 
-Landing and About copy is intentionally brief. The welcome note follows TakeNote's original introduction/source/features structure, preserving the original editor feature descriptions and updating the storage, sign-in and analytics wording for Holm. The UI no longer repeats desktop-only, operator-access, encryption or workspace-limit boilerplate; the actual trust model, limits and failure behavior remain documented above and are unchanged. An exact, untouched copy of either previous generated welcome template is refreshed when read, without writing to storage during the read. Customized notes are never rewritten. If the longer feature tour would exceed a nearly full workspace's existing size limit, the old welcome copy is retained so the workspace remains loadable. The refreshed text is persisted only if a later normal save includes it.
+Landing and About copy is intentionally brief. The welcome note follows TakeNote's original introduction/source/features structure, preserving the original editor feature descriptions and updating the storage, sign-in and analytics wording for Holm. The UI no longer repeats desktop-only, operator-access, encryption or workspace-limit boilerplate; the actual trust model, limits and failure behavior remain documented above and are unchanged. An exact, untouched copy of any of the three previous generated welcome templates (including the Notes feature tour) is refreshed when read, without writing to storage during the read. Customized notes are never rewritten. If the longer feature tour would exceed a nearly full workspace's existing size limit, the old welcome copy is retained so the workspace remains loadable. The refreshed text is persisted only if a later normal save includes it.
 
 ## API contract
 

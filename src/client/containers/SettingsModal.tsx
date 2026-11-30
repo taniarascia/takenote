@@ -134,6 +134,7 @@ export const SettingsModal: React.FC = () => {
       } catch (error) {
         window.alert('Backup was not imported: ' + error.message)
       }
+
       return
     }
     const content = await json.text()

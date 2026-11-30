@@ -1,9 +1,9 @@
 {
-  "name": "notes",
-  "title": "Notes",
+  "name": "takenote",
+  "title": "TakeNote",
   "description": "Private notes on Holm. An independent TakeNote deployment, credited to Tania Rascia and contributors.",
-  "themeColor": "#334a64",
-  "iconStyle": "paper",
+  "themeColor": "#5183f5",
+  "iconStyle": "flat",
   "web": {
     "spa": true,
     "inject": {

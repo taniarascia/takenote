@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const { spawn } = require('node:child_process')
 const { createRequire } = require('node:module')
 const path = require('node:path')
+const { readFile } = require('node:fs/promises')
 const tools = createRequire(path.resolve(__dirname, '../tooling/package.json'))
 const { chromium } = tools('playwright-core')
 const base = 'http://localhost:3001'
@@ -38,6 +39,15 @@ async function waitForWorkspace(page, condition) {
 async function editorText(page, text) {
   await page.locator('.CodeMirror').click()
   await page.keyboard.insertText(text)
+}
+
+async function assertUpstreamAsset(page, url, originalPath) {
+  const response = await page.request.get(new URL(url, base).href)
+  assert.equal(response.status(), 200)
+  assert.deepEqual(
+    await response.body(),
+    await readFile(path.resolve(__dirname, '../..', originalPath))
+  )
 }
 
 ;(async () => {
@@ -78,8 +88,41 @@ async function editorText(page, text) {
     assert(!landingText.includes('No database'))
     assert(landingText.includes('Private storage'))
     assert(landingText.includes('Holm sign-in'))
-    assert.equal(await anonymous.title(), 'Notes')
+    assert.equal(await anonymous.title(), 'TakeNote')
     assert(landingText.includes('Sign in to access your notes.'))
+    assert.equal(await anonymous.locator('.footer strong').innerText(), 'TakeNote')
+    for (const [selector, filename] of [
+      ['.lead img', 'logo-square-color.svg'],
+      ['.footer .logo', 'logo-square-white.svg'],
+    ]) {
+      const logo = anonymous.locator(selector)
+      assert.equal(await logo.getAttribute('alt'), 'TakeNote')
+      await assertUpstreamAsset(
+        anonymous,
+        await logo.getAttribute('src'),
+        'src/resources/assets/' + filename
+      )
+    }
+    assert.equal(
+      await anonymous.locator('link[rel="manifest"]').getAttribute('href'),
+      '/manifest.json'
+    )
+    const manifest = await (await anonymous.request.get(base + '/manifest.json')).json()
+    assert.equal(manifest.name, 'TakeNote')
+    assert.equal(manifest.short_name, 'TakeNote')
+    assert.equal(manifest.theme_color, '#5183f5')
+    for (const icon of manifest.icons)
+      await assertUpstreamAsset(anonymous, '/' + icon.src, 'public/' + icon.src)
+    await assertUpstreamAsset(
+      anonymous,
+      await anonymous.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'),
+      'src/resources/assets/logo-square-color.svg'
+    )
+    assert.equal(
+      await anonymous.locator('link[rel="apple-touch-icon"]').getAttribute('href'),
+      '/logo192.png'
+    )
+    console.log('PASS: TakeNote name and byte-identical upstream landing, favicon and PWA logos')
     for (const removed of [
       'not just this browser',
       'Merin Notes',
@@ -146,7 +189,7 @@ async function editorText(page, text) {
     await alice.goto(base + '/app')
     await alice.locator('.CodeMirror').waitFor()
     const welcomeText = await alice.locator('.CodeMirror').innerText()
-    assert(welcomeText.includes('Welcome to Notes!'))
+    assert(welcomeText.includes('Welcome to TakeNote!'))
     assert(welcomeText.includes('## Features'))
     assert(welcomeText.includes('**Plain text notes**'))
     assert(welcomeText.includes('**Private storage**'))
@@ -185,7 +228,7 @@ async function editorText(page, text) {
       .getByRole('link', { name: 'Your Sign-Ins', exact: true })
     await signIns.waitFor()
     assert((await signIns.getAttribute('href')).startsWith('/auth/account?'))
-    await alice.getByRole('button', { name: 'About Notes', exact: true }).click()
+    await alice.getByRole('button', { name: 'About TakeNote', exact: true }).click()
     const aboutText = await alice.locator('.settings-modal .tab-content').innerText()
     for (const removed of [
       'Merin Notes',
