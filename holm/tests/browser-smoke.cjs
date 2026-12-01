@@ -266,11 +266,13 @@ async function assertUpstreamAsset(page, url, originalPath) {
     await alice.goto(base + '/app')
     await alice.locator('.CodeMirror').waitFor()
     const welcomeText = await alice.locator('.CodeMirror').innerText()
-    assert(welcomeText.includes('Welcome to TakeNote!'))
+    assert(welcomeText.includes('Welcome to Takenote!'))
     assert(welcomeText.includes('## Features'))
     assert(welcomeText.includes('**Plain text notes**'))
-    assert(welcomeText.includes('**Private storage**'))
-    assert(welcomeText.includes('**Holm sign-in**'))
+    assert(welcomeText.includes('**Account storage**'))
+    assert(welcomeText.includes('**GitHub integration**'))
+    assert(welcomeText.includes('View the source on [Github]'))
+    assert(!welcomeText.includes('Holm'))
     assert(!welcomeText.includes('demo project only'))
     for (const removed of [
       'Merin Notes',
@@ -285,7 +287,9 @@ async function assertUpstreamAsset(page, url, originalPath) {
     await alice.getByRole('heading', { name: 'Features', exact: true }).waitFor()
     assert.equal(await alice.locator('.note-editor').getByRole('listitem').count(), 13)
     await alice.getByTestId('preview-mode').click()
-    console.log('PASS: original-style welcome feature tour renders with Holm-specific copy')
+    console.log(
+      'PASS: original developer welcome restored with only account-storage wording updated'
+    )
     await alice.getByTestId('sidebar-action-create-new-note').click()
     await editorText(alice, '# Alice private note\n\nAutosave should retain this.')
     let saved = await waitForWorkspace(alice, (w) =>

@@ -80,11 +80,19 @@ Checks passed: **107 Jest tests / 25 suites**, **61 Holm tests**, expanded Chrom
 
 The preview was deployed in place at `mer-takenote.fazt.sh` (app `holm_app_9H9KSsItnoLC`, generation 4). Served JS/CSS matched the local build byte-for-byte. Live rendering checks used intercepted read-only profile/workspace fixtures, with no real member session or private writes; they verified the new avatar/menu and preserved settings logout. Anonymous `/api/me` still returned 401. Real Google-session and authenticated production persistence checks remain manual acceptance steps.
 
+### Original developer welcome restored (2026-12-01)
+
+The starter note now matches the upstream Markdown in `src/client/api/index.ts` exactly except for two storage-related passages: the introductory demo/local-storage limitation and the **No database** bullet now describe account-backed storage and export. The original heading, source link and remaining feature text are restored; no adapter branding is added. The original default-backend source itself is unchanged.
+
+The prior TakeNote template joins the three older exact templates retained for compatibility. Refresh still requires both the known starter-note ID and byte-identical generated text, with no writes on read. Tests cover all four versions, preservation of custom/whitespace edits, unchanged current notes, no recreation of deleted welcome notes and the workspace-size guard.
+
+All **63 Holm tests**, **107 Jest tests / 25 suites**, browser acceptance, build and v1 validation passed. The compiled API bundle also returned the new template for an empty in-memory account without writing storage. Deployed to `mer-takenote.fazt.sh`, app `holm_app_9H9KSsItnoLC`, generation 7; the live landing still returned 200. No production member data was read or edited for verification.
+
 ### Automated coverage
 
 API/client tests cover authenticated storage selection, anonymous rejection, forged-member rejection, revision conflicts, transactional rollback, shape/size validation, methods/origins, failed loading, serialized saves, quota-error recovery, POST sign-out, dirty-state projection and backup merging.
 
-Welcome tests cover fresh content, recognition of all three prior generated templates, preserving customized/unrelated notes, read-only refreshes and a capacity guard.
+Welcome tests cover fresh content, recognition of all four prior generated templates, preserving customized/unrelated notes, read-only refreshes and a capacity guard.
 
 Browser checks cover:
 

@@ -8,16 +8,21 @@ import {
   LEGACY_WELCOME_TEXT,
   PREVIOUS_WELCOME_TEXT,
   PREVIOUS_FEATURE_WELCOME_TEXT,
+  PREVIOUS_TAKENOTE_WELCOME_TEXT,
   refreshGeneratedWelcome,
 } from '../shared/welcome.mjs'
 import app from '../server/main.mjs'
 import { memoryStore, request } from './fixtures.mjs'
 
-test('new welcome copy restores TakeNote and keeps the requested boilerplate removed', () => {
+test('new accounts receive the restored developer welcome without adapter branding', () => {
   const welcome = initialWorkspace().notes.find((note) => note.id === WELCOME_NOTE_ID)
   assert.equal(welcome.text, WELCOME_TEXT)
-  assert(welcome.text.startsWith('# Welcome to TakeNote!'))
+  assert(welcome.text.startsWith('# Welcome to Takenote!'))
   for (const removed of [
+    'Holm',
+    'independent deployment',
+    'demo project only',
+    'will not be permanently persisted',
     'Merin Notes',
     'operator',
     'end-to-end',
@@ -29,33 +34,33 @@ test('new welcome copy restores TakeNote and keeps the requested boilerplate rem
   }
 })
 
-test('welcome keeps the original feature tour and updates only deployment-related claims', () => {
-  const original = readFileSync(new URL('../../src/client/api/index.ts', import.meta.url), 'utf8')
-  const originalFeatures = original
-    .split('\n')
-    .filter((line) => line.startsWith('- **'))
-    .map((line) => line.replaceAll('\\`', '`'))
-  const features = WELCOME_TEXT.split('\n').filter((line) => line.startsWith('- **'))
-  assert(WELCOME_TEXT.includes('## Features'))
-  assert.deepEqual(features.slice(0, 10), originalFeatures.slice(0, 10))
-  assert.equal(features.length, 13)
-  assert(features[10].startsWith('- **Private storage**'))
-  assert(features[11].startsWith('- **No added analytics scripts**'))
-  assert(features[12].startsWith('- **Holm sign-in**'))
-  assert(WELCOME_TEXT.includes('https://github.com/taniarascia/takenote'))
-  for (const removed of [
-    'demo project only',
-    'will not be permanently persisted',
-    '**No database**',
-    '(not available in the demo)',
-  ])
-    assert(!WELCOME_TEXT.includes(removed))
+test('welcome matches the original text except for the two local-storage-only claims', () => {
+  const source = readFileSync(new URL('../../src/client/api/index.ts', import.meta.url), 'utf8')
+  const original =
+    source.split('const markdown = `')[1].split('\n`')[0].replaceAll('\\`', '`') + '\n'
+  const oldIntro =
+    'TakeNote is a free, open-source notes app for the web. It is a demo project only, and does not integrate with any database or cloud. Your notes are saved in local storage and will not be permanently persisted, but are available for download.'
+  const oldStorage =
+    "- **No database** - notes are only stored in the browser's local storage and are available for download and export to you alone"
+  assert(original.includes(oldIntro))
+  assert(original.includes(oldStorage))
+  const expected = original
+    .replace(
+      oldIntro,
+      'TakeNote is a free, open-source notes app for the web. Your notes and categories are saved to your account and can be accessed across devices. Your notes are also available for download and export.'
+    )
+    .replace(
+      oldStorage,
+      '- **Account storage** - notes and categories are saved to your account and are available for download and export'
+    )
+  assert.equal(WELCOME_TEXT, expected)
 })
 
 for (const [version, previousText] of [
   ['first', LEGACY_WELCOME_TEXT],
   ['short Notes', PREVIOUS_WELCOME_TEXT],
   ['Notes feature tour', PREVIOUS_FEATURE_WELCOME_TEXT],
+  ['TakeNote feature tour', PREVIOUS_TAKENOTE_WELCOME_TEXT],
 ]) {
   test(
     'reads refresh the exact ' + version + ' generated welcome without writing storage',
@@ -86,12 +91,38 @@ for (const [version, previousText] of [
 }
 
 test('customized welcome notes and unrelated notes are never rewritten', () => {
-  for (const text of [LEGACY_WELCOME_TEXT, PREVIOUS_WELCOME_TEXT, PREVIOUS_FEATURE_WELCOME_TEXT]) {
+  for (const text of [
+    LEGACY_WELCOME_TEXT,
+    PREVIOUS_WELCOME_TEXT,
+    PREVIOUS_FEATURE_WELCOME_TEXT,
+    PREVIOUS_TAKENOTE_WELCOME_TEXT,
+    WELCOME_TEXT,
+  ]) {
     const edited = { id: WELCOME_NOTE_ID, text: text + '\nMy own edits' }
     const unrelated = { id: 'my-note', text }
     assert.equal(refreshGeneratedWelcome(edited), edited)
     assert.equal(refreshGeneratedWelcome(unrelated), unrelated)
+    const trimmed = { id: WELCOME_NOTE_ID, text: text.trim() + '\n ' }
+    assert.equal(refreshGeneratedWelcome(trimmed), trimmed)
   }
+  const current = { id: WELCOME_NOTE_ID, text: WELCOME_TEXT }
+  assert.equal(refreshGeneratedWelcome(current), current)
+})
+
+test('reading a saved workspace never recreates a deleted welcome note', async () => {
+  const store = memoryStore()
+  const env = store.env('alice')
+  const workspace = initialWorkspace()
+  const notes = workspace.notes.filter((note) => note.id !== WELCOME_NOTE_ID)
+  const saved = await app.fetch(
+    request('/api/sync', { method: 'POST', body: { notes, categories: [] } }),
+    env
+  )
+  assert.equal(saved.status, 200)
+  const loaded = await (await app.fetch(request(), env)).json()
+  assert.deepEqual(loaded.notes, store.members.get('alice')[0].notes)
+  assert(!loaded.notes.some((note) => note.id === WELCOME_NOTE_ID))
+  assert.equal(loaded.revision, 1)
 })
 
 test('expanding welcome copy does not break a workspace near its existing size limit', async () => {
