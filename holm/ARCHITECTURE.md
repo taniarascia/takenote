@@ -29,7 +29,7 @@ The default `src/client/backend/index.tsx` exports the original name, canonical 
 | `Tabs.tsx`                     | Optional sidebar navigation slot for Your Sign-Ins; default tabs remain unchanged                                 |
 | `slices/sync.ts`               | Add a Holm-only save-start action without replacing existing sync actions                                         |
 
-These are integration changes, not a claim that the frontend is byte-for-byte unchanged. The original implementation remains the default; the compatibility evidence and unverified paths are disclosed separately.
+These are integration changes, not a claim that the frontend is byte-for-byte unchanged. The original implementation remains the default; the compatibility evidence and unverified paths are disclosed separately. A PR-review follow-up also corrects the inherited Settings close control in both builds: it is a named native button with scoped icon styling and a visible focus outline. This accessibility change does not alter backend selection or persistence.
 
 ## Source and generated files
 
@@ -109,7 +109,7 @@ An initial load failure cannot enable a save of an empty workspace. Failed write
 
 Preferences use the original browser-local settings mechanism. Private note content is not persisted to localStorage in Holm mode, and existing demo notes are never automatically uploaded.
 
-The Holm-only JSON importer validates before updating Redux, merges same-name categories, remaps colliding note IDs and internal references, and preserves extra scratchpads as ordinary notes. It does not replace the default importer.
+The Holm-only JSON importer validates before updating Redux, merges same-name categories, remaps colliding note IDs and internal references, and preserves extra scratchpads as ordinary notes. Its delimiter scan advances through the text without regex backtracking and preserves the earlier treatment of malformed/nested tokens as literal text. It does not replace the default importer.
 
 Welcome-template compatibility recognizes only the expected starter-note ID and exact prior generated text. Customized notes are left alone. Refreshes happen in read responses without writing storage, and a capacity guard prevents longer starter text from making a near-full workspace unloadable. Those legacy-template constants and tests are data-compatibility code, not disposable branding history.
 

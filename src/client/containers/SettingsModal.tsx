@@ -165,14 +165,16 @@ export const SettingsModal: React.FC = () => {
     <div className="dimmer">
       <aside ref={node} className="settings-modal">
         <header className="settings-modal-header">
-          <div
+          <button
+            type="button"
             className="close-button"
+            aria-label="Close settings"
             onClick={() => {
               if (isOpen) _toggleSettingsModal()
             }}
           >
-            <X size={20} />
-          </div>
+            <X size={20} aria-hidden="true" focusable="false" />
+          </button>
 
           <section className="profile flex">
             <div>

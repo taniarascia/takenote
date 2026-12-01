@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import app from '../server/main.mjs'
 import { memoryStore } from './fixtures.mjs'
+import { createFixtureRequest } from './fixture-request.mjs'
 const web = fileURLToPath(new URL('../web/', import.meta.url))
 const store = memoryStore()
 const config = JSON.parse(await readFile(new URL('../holm.json', import.meta.url), 'utf8'))
@@ -37,17 +38,23 @@ async function serve(request) {
 }
 const server = http.createServer(async (incoming, outgoing) => {
   try {
-    const url = 'http://localhost:3001' + incoming.url
     const member =
       /(?:^|; )test-member=(alice|bob)(?:;|$)/.exec(incoming.headers.cookie || '')?.[1] || null
     const chunks = []
     for await (const chunk of incoming) chunks.push(chunk)
     const method = incoming.method
-    const request = new Request(url, {
-      method,
-      headers: incoming.headers,
-      ...(method !== 'GET' && method !== 'HEAD' ? { body: Buffer.concat(chunks) } : {}),
-    })
+    let request
+    try {
+      request = createFixtureRequest(incoming.url, {
+        method,
+        headers: incoming.headers,
+        ...(method !== 'GET' && method !== 'HEAD' ? { body: Buffer.concat(chunks) } : {}),
+      })
+    } catch {
+      outgoing.writeHead(400, { 'Content-Type': 'application/json' })
+      outgoing.end(JSON.stringify({ message: 'Invalid fixture request.' }))
+      return
+    }
     let response
     if (incoming.url === '/auth/logout' && method === 'POST')
       response = Response.json(

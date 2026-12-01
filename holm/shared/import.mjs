@@ -1,5 +1,32 @@
 import { validateWorkspace } from './workspace.mjs'
 
+// Advance past each inspected delimiter instead of retrying at every opening brace.
+// Preserve the old matcher's treatment of malformed/nested tokens as literal text.
+function remapNoteReferences(text, notes, noteMap) {
+  const parts = []
+  let copiedThrough = 0
+  let cursor = 0
+  while (cursor < text.length) {
+    const start = text.indexOf('{{', cursor)
+    if (start === -1) break
+    const end = text.indexOf('}', start + 2)
+    if (end === -1) break
+    cursor = end + 1
+    if (end === start + 2 || text[end + 1] !== '}') continue
+    const reference = text.slice(start + 2, end)
+    const matches = notes.filter((note) => note.id.startsWith(reference))
+    const replacement =
+      matches.length === 1
+        ? '{{' + noteMap.get(matches[0].id).slice(0, reference.length) + '}}'
+        : text.slice(start, end + 2)
+    parts.push(text.slice(copiedThrough, start), replacement)
+    copiedThrough = end + 2
+    cursor = copiedThrough
+  }
+  parts.push(text.slice(copiedThrough))
+  return parts.join('')
+}
+
 // Preserve links and category references when explicitly importing a backup.
 // This is Holm-only; the original deployment's importer is unchanged.
 export function mergeImportedWorkspace(current, incoming, createId = () => crypto.randomUUID()) {
@@ -30,12 +57,7 @@ export function mergeImportedWorkspace(current, incoming, createId = () => crypt
   const imported = source.notes.map((note) => {
     const scratchpad = note.scratchpad && !hasScratchpad
     if (scratchpad) hasScratchpad = true
-    const text = note.text.replace(/\{\{([^}]+)\}\}/g, (original, reference) => {
-      const matches = source.notes.filter((n) => n.id.startsWith(reference))
-      return matches.length === 1
-        ? '{{' + noteMap.get(matches[0].id).slice(0, reference.length) + '}}'
-        : original
-    })
+    const text = remapNoteReferences(note.text, source.notes, noteMap)
     return {
       ...note,
       id: noteMap.get(note.id),

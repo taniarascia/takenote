@@ -240,7 +240,29 @@ async function assertUpstreamAsset(page, url, originalPath) {
       'Concurrent edits',
     ])
       assert(!aboutText.includes(removed))
-    await alice.locator('.settings-modal .close-button').click()
+    const closeSettings = alice.getByRole('button', { name: 'Close settings', exact: true })
+    await closeSettings.focus()
+    assert.equal(await closeSettings.evaluate((button) => button.tagName), 'BUTTON')
+    assert.equal(await closeSettings.getAttribute('type'), 'button')
+    assert.equal(
+      await closeSettings.evaluate((button) => getComputedStyle(button).outlineStyle),
+      'solid'
+    )
+    assert.equal(
+      await closeSettings.evaluate((button) => getComputedStyle(button).borderTopWidth),
+      '0px'
+    )
+    await closeSettings.press('Enter')
+    await alice.locator('.settings-modal').waitFor({ state: 'detached' })
+    await alice.getByRole('button', { name: 'Settings', exact: true }).click()
+    // Tab from the named control's next sibling back to it, then use native Space activation.
+    await closeSettings.focus()
+    await alice.keyboard.press('Tab')
+    await alice.keyboard.press('Shift+Tab')
+    assert(await closeSettings.evaluate((button) => button === document.activeElement))
+    await closeSettings.press('Space')
+    await alice.locator('.settings-modal').waitFor({ state: 'detached' })
+    console.log('PASS: named Settings close button supports focus, Enter and Space')
     console.log(
       'PASS: original saved-at timestamp restored; Your Sign-Ins is in the Settings sidebar'
     )

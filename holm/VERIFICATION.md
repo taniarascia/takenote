@@ -40,6 +40,16 @@ Checks recorded on 2026-11-30 using macOS arm64, Node 22.23.4 and npm 10.9.9. Ho
 
 No separate Firefox or Safari acceptance has been recorded. Automated Chromium testing is not a claim that every browser, device or Holm version was tested.
 
+### PR #633 review follow-up (2026-12-01)
+
+The follow-up addresses the findings without changing the original deployment configuration or weakening the quality gate:
+
+- The inherited Settings close control is now a named native button, with scoped styling to retain its icon appearance and provide a visible focus outline. This small accessibility correction applies to both default and Holm builds. Default-backend Jest tests cover its semantics, click, Escape and outside-click behavior; Chromium checks cover focus, Tab navigation, Enter and Space.
+- Holm backup imports scan delimiters monotonically instead of using the backtracking reference regex. Tests preserve short/full links, ambiguous or unknown references, malformed/nested text and maximum-size unmatched-brace input. An additional local comparison of 3,000 deterministic mixed-token cases matched the previous importer.
+- The localhost-only browser fixture constructs its Request authority from a constant and accepts only validated origin-form targets. Tests reject external/ambiguous targets, preserve bodies and queries, and confirm that local API/static dispatch does not call network fetch. The fixture remains outside the deployed bundle. Constructing a Request is not an outbound request; no production SSRF was demonstrated by the original alert.
+
+Follow-up checks passed: **106 Jest tests / 25 suites**, **52 Holm tests**, the expanded Chromium fixture suite, the Holm build, identity generation and validation (zero warnings), and targeted lint/format checks. The new build was **not deployed**, and the immutable `holm/v0.1.0` release was not replaced. The original-build/Docker/Cypress limitations below remain outstanding; these checks are not a substitute for them.
+
 ### Automated coverage
 
 API/client tests cover authenticated storage selection, anonymous rejection, forged-member rejection, revision conflicts, transactional rollback, shape/size validation, methods/origins, failed loading, serialized saves, quota-error recovery, POST sign-out, dirty-state projection and backup merging.
