@@ -13,6 +13,7 @@ import { NoteList } from '@/containers/NoteList'
 import { SettingsModal } from '@/containers/SettingsModal'
 import { TempStateProvider } from '@/contexts/TempStateContext'
 import { useInterval, useBeforeUnload } from '@/utils/hooks'
+import { displayName, canonicalURL, autosaveInterval } from '@/backend'
 import {
   getWebsiteTitle,
   determineAppClass,
@@ -84,7 +85,7 @@ export const TakeNoteApp: React.FC = () => {
 
   useInterval(() => {
     _sync(notes, categories)
-  }, 50000)
+  }, autosaveInterval)
 
   useBeforeUnload((event: BeforeUnloadEvent) => (pendingSync ? event.preventDefault() : null))
 
@@ -92,8 +93,10 @@ export const TakeNoteApp: React.FC = () => {
     <HelmetProvider>
       <Helmet>
         <meta charSet="utf-8" />
-        <title>{getWebsiteTitle(activeFolder, activeCategory)}</title>
-        <link rel="canonical" href="https://takenote.dev" />
+        <title>
+          {getWebsiteTitle(activeFolder, activeCategory).replace(/TakeNote$/, displayName)}
+        </title>
+        <link rel="canonical" href={canonicalURL} />
       </Helmet>
 
       <TempStateProvider>

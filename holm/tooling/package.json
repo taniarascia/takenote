@@ -1,0 +1,13 @@
+{
+  "name": "takenote-holm-build",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Isolated optional build tools; upstream dependency tree is unchanged",
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "sass": "1.32.13"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}

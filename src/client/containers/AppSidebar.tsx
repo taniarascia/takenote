@@ -2,6 +2,7 @@ import React from 'react'
 import { Plus } from 'react-feather'
 import { useDispatch, useSelector } from 'react-redux'
 
+import { isHolm, BackendSidebarAccountMenu } from '@/backend'
 import { LabelText } from '@resources/LabelText'
 import { TestID } from '@resources/TestID'
 import { ActionButton } from '@/components/AppSidebar/ActionButton'
@@ -70,7 +71,7 @@ export const AppSidebar: React.FC = () => {
   const swapFolderHandler = _swapFolder(notesSortKey)
 
   return (
-    <aside className="app-sidebar">
+    <aside className={isHolm ? 'app-sidebar holm-app-sidebar' : 'app-sidebar'}>
       <ActionButton
         dataTestID={TestID.SIDEBAR_ACTION_CREATE_NEW_NOTE}
         handler={newNoteHandler}
@@ -109,6 +110,7 @@ export const AppSidebar: React.FC = () => {
         />
         <CategoryList />
       </section>
+      <BackendSidebarAccountMenu />
     </aside>
   )
 }

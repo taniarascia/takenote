@@ -20,10 +20,11 @@ import {
 } from '@/slices/settings'
 import { updateNotes, importNotes } from '@/slices/note'
 import { logout } from '@/slices/auth'
-import { importCategories } from '@/slices/category'
+import { importCategories, loadCategoriesSuccess } from '@/slices/category'
 import { shortcutMap, notesSortOptions, directionTextOptions } from '@/utils/constants'
 import { CategoryItem, NoteItem, ReactMouseEvent } from '@/types'
-import { getSettings, getAuth, getNotes, getCategories } from '@/selectors'
+import { getSettings, getAuth, getNotes, getCategories, getSync } from '@/selectors'
+import { isHolm, displayName, mergeImportedWorkspace } from '@/backend'
 import { Option } from '@/components/SettingsModal/Option'
 import { Shortcut } from '@/components/SettingsModal/Shortcut'
 import { SelectOptions } from '@/components/SettingsModal/SelectOptions'
@@ -45,6 +46,7 @@ export const SettingsModal: React.FC = () => {
     getSettings
   )
   const { currentUser } = useSelector(getAuth)
+  const { pendingSync, syncing } = useSelector(getSync)
   const { notes, activeFolder, activeCategoryId } = useSelector(getNotes)
   const { categories } = useSelector(getCategories)
 
@@ -115,15 +117,34 @@ export const SettingsModal: React.FC = () => {
   const downloadNotesHandler = () => downloadNotes(notes, categories)
   const backupHandler = () => backupNotes(notes, categories)
   const importBackupHandler = async (json: File) => {
+    if (isHolm) {
+      try {
+        if (json.size > 512 * 1024) throw new Error('Backup exceeds the 512 KiB limit.')
+        const merged = mergeImportedWorkspace({ notes, categories }, JSON.parse(await json.text()))
+        dispatch(loadCategoriesSuccess(merged.categories))
+        dispatch(
+          updateNotes({
+            notes: merged.notes,
+            activeFolder,
+            activeCategoryId,
+            sortOrderKey: notesSortKey,
+          })
+        )
+      } catch (error) {
+        window.alert('Backup was not imported: ' + error.message)
+      }
+
+      return
+    }
     const content = await json.text()
-    const { notes, categories } = JSON.parse(content) as {
+    const { notes: importedNotes, categories: importedCategories } = JSON.parse(content) as {
       notes: NoteItem[]
       categories: CategoryItem[]
     }
 
-    if (!notes || !categories) return
+    if (!importedNotes || !importedCategories) return
 
-    _importBackup(notes, categories)
+    _importBackup(importedNotes, importedCategories)
   }
   // ===========================================================================
   // Hooks
@@ -143,14 +164,16 @@ export const SettingsModal: React.FC = () => {
     <div className="dimmer">
       <aside ref={node} className="settings-modal">
         <header className="settings-modal-header">
-          <div
+          <button
+            type="button"
             className="close-button"
+            aria-label="Close settings"
             onClick={() => {
               if (isOpen) _toggleSettingsModal()
             }}
           >
-            <X size={20} />
-          </div>
+            <X size={20} aria-hidden="true" focusable="false" />
+          </button>
 
           <section className="profile flex">
             <div>
@@ -164,6 +187,14 @@ export const SettingsModal: React.FC = () => {
             </div>
             <button
               onClick={() => {
+                if (
+                  isHolm &&
+                  (pendingSync || syncing) &&
+                  !window.confirm(
+                    'There are unsaved changes. Export a backup first. Sign out anyway?'
+                  )
+                )
+                  return
                 _logout()
               }}
             >
@@ -255,16 +286,24 @@ export const SettingsModal: React.FC = () => {
                 text={LabelText.IMPORT_BACKUP}
               />
             </TabPanel>
-            <TabPanel label="About TakeNote" icon={Edit2}>
+            <TabPanel label={`About ${displayName}`} icon={Edit2}>
               <p>
-                TakeNote is a minimalist note-taking web app for developers. Write in plain text or
-                Markdown in an IDE-like environment.
+                {displayName} is a minimalist note-taking web app for developers. Write in plain
+                text or Markdown in an IDE-like environment.
               </p>
-              <p>
-                This app has no tracking or analytics and does not retain any user data. Notes are
-                persisted in local storage and can be downloaded as Markdown files from the data
-                management tab.
-              </p>
+              {isHolm ? (
+                <p>
+                  Your notes and categories are saved to your account and can be accessed across
+                  devices. Download notes as Markdown files or export a JSON backup from the Data
+                  management tab.
+                </p>
+              ) : (
+                <p>
+                  This app has no tracking or analytics and does not retain any user data. Notes are
+                  persisted in local storage and can be downloaded as Markdown files from the data
+                  management tab.
+                </p>
+              )}
               <p>
                 TakeNote was created by{' '}
                 <a href="https://www.taniarascia.com" target="_blank" rel="noreferrer">

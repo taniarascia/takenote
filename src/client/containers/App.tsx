@@ -9,8 +9,9 @@ import { PublicRoute } from '@/router/PublicRoute'
 import { PrivateRoute } from '@/router/PrivateRoute'
 import { getAuth } from '@/selectors'
 import { login } from '@/slices/auth'
+import { isHolm, displayName, canonicalURL } from '@/backend'
 
-const isDemo = process.env.DEMO
+const isDemo = !isHolm && process.env.DEMO
 
 export const App: React.FC = () => {
   // ===========================================================================
@@ -51,12 +52,17 @@ export const App: React.FC = () => {
     <HelmetProvider>
       <Helmet>
         <meta charSet="utf-8" />
-        <title>TakeNote</title>
-        <link rel="canonical" href="https://takenote.dev" />
+        <title>{displayName}</title>
+        <link rel="canonical" href={canonicalURL} />
       </Helmet>
 
       <Switch>
-        {isDemo ? (
+        {isHolm ? (
+          <>
+            <Route exact path="/" component={LandingPage} />
+            <PrivateRoute path="/app" component={TakeNoteApp} />
+          </>
+        ) : isDemo ? (
           <>
             <Route exact path="/" component={LandingPage} />
             <Route path="/app" component={TakeNoteApp} />

@@ -1,0 +1,23 @@
+{
+  "name": "takenote",
+  "title": "TakeNote",
+  "description": "A web-based notes app for developers.",
+  "themeColor": "#5183f5",
+  "iconStyle": "flat",
+  "web": {
+    "spa": true,
+    "inject": {
+      "analytics": false
+    },
+    "headers": [
+      {
+        "path": "/*",
+        "set": {
+          "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff"
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 import React from 'react'
 import { isMobile } from 'react-device-detect'
 
+import { isHolm, displayName, BackendAccountMenu, BackendSignup } from '@/backend'
 import lightScreen from '@resources/assets/screenshot-light.png'
 import darkScreen from '@resources/assets/screenshot-dark.png'
 import squareLogo from '@resources/assets/logo-square-white.svg'
@@ -22,20 +23,23 @@ const loginButton = (text: string) => (
 
 export const LandingPage: React.FC = () => {
   return (
-    <section className="landing-page">
+    <section className={isHolm ? 'landing-page holm-landing-page' : 'landing-page'}>
+      {isHolm && <BackendAccountMenu />}
       <section className="content">
         <div className="container-small">
           <div className="lead">
-            <img src={logo} height="200" width="200" alt="TakeNote" />
+            <img src={logo} height="200" width="200" alt={displayName} />
             <h1>
               The Note Taking App
               <br /> for Developers
             </h1>
             <p className="subtitle">A web-based notes app for developers.</p>
-            {isMobile ? (
+            {isMobile && !isHolm ? (
               <p className="p-mobile">
-                TakeNote is not currently supported for tablet and mobile devices.
+                {displayName} is not currently supported for tablet and mobile devices.
               </p>
+            ) : isHolm ? (
+              <BackendSignup />
             ) : isDemo ? (
               <div className="new-signup">
                 <div>
@@ -109,15 +113,42 @@ export const LandingPage: React.FC = () => {
                 <strong>No WYSIWYG</strong> - made for developers, by developers
               </li>
               <li>
-                <strong>No database</strong> - notes are only stored in the browser&#39;s local
-                storage and are available for download and export to you alone
+                {isHolm ? (
+                  <>
+                    <strong>Private storage</strong> - notes and categories are saved to your
+                    account on Holm, with Markdown and JSON export
+                  </>
+                ) : (
+                  <>
+                    <strong>No database</strong> - notes are only stored in the browser&#39;s local
+                    storage and are available for download and export to you alone
+                  </>
+                )}
               </li>
               <li>
-                <strong>No tracking or analytics</strong> - &#39;nuff said
+                {isHolm ? (
+                  <>
+                    <strong>No added analytics scripts</strong> - analytics-script injection is
+                    disabled for this build; the node may retain operational logs
+                  </>
+                ) : (
+                  <>
+                    <strong>No tracking or analytics</strong> - &#39;nuff said
+                  </>
+                )}
               </li>
               <li>
-                <strong>GitHub integration</strong> - self-hosted option is available for
-                auto-syncing to a GitHub repository (not available in the demo)
+                {isHolm ? (
+                  <>
+                    <strong>Holm sign-in</strong> - use the node&#39;s login without setting up a
+                    separate GitHub OAuth app or granting private-repository access
+                  </>
+                ) : (
+                  <>
+                    <strong>GitHub integration</strong> - self-hosted option is available for
+                    auto-syncing to a GitHub repository (not available in the demo)
+                  </>
+                )}
               </li>
             </ul>
           </div>
@@ -129,9 +160,9 @@ export const LandingPage: React.FC = () => {
 
       <footer className="footer">
         <div className="container-small">
-          <img src={squareLogo} alt="TakeNote App" className="logo" />
+          <img src={squareLogo} alt={displayName} className="logo" />
           <p>
-            <strong>TakeNote</strong>
+            <strong>{displayName}</strong>
           </p>
           <nav>
             <a

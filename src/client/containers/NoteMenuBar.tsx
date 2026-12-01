@@ -27,6 +27,7 @@ import { toggleFavoriteNotes, toggleTrashNotes } from '@/slices/note'
 import { getCategories, getNotes, getSync, getSettings } from '@/selectors'
 import { downloadNotes, isDraftNote, getShortUuid, copyToClipboard } from '@/utils/helpers'
 import { sync } from '@/slices/sync'
+import { isHolm, BackendStatus } from '@/backend'
 
 export const NoteMenuBar = () => {
   // ===========================================================================
@@ -151,7 +152,11 @@ export const NoteMenuBar = () => {
         <div />
       )}
       <nav>
-        <LastSyncedNotification datetime={lastSynced} pending={pendingSync} syncing={syncing} />
+        {isHolm ? (
+          <BackendStatus />
+        ) : (
+          <LastSyncedNotification datetime={lastSynced} pending={pendingSync} syncing={syncing} />
+        )}
         <button
           className="note-menu-bar-button"
           onClick={syncNotesHandler}
