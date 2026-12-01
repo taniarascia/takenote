@@ -108,7 +108,27 @@ async function assertUpstreamAsset(page, url, originalPath) {
       await assertUpstreamAsset(anonymous, new URL(image).pathname, 'public/logo512.png')
     }
     assert(landingText.includes('Sign in to access your notes.'))
-    assert.equal(await anonymous.locator('.footer strong').innerText(), 'TakeNote')
+    const footer = anonymous.locator('.footer')
+    assert.equal(
+      (await footer.innerText()).replace(/\s+/g, ' ').trim(),
+      'TakeNote Source Issues Contributors'
+    )
+    assert.deepEqual(
+      await footer
+        .locator('a')
+        .evaluateAll((links) =>
+          links.map((link) => ({ text: link.textContent.trim(), href: link.href }))
+        ),
+      [
+        { text: 'Source', href: 'https://github.com/taniarascia/takenote' },
+        { text: 'Issues', href: 'https://github.com/taniarascia/takenote/issues' },
+        {
+          text: 'Contributors',
+          href: 'https://github.com/taniarascia/takenote/graphs/contributors',
+        },
+      ]
+    )
+    console.log('PASS: original TakeNote footer text and links, without adapter-only paragraphs')
     for (const [selector, filename] of [
       ['.lead img', 'logo-square-color.svg'],
       ['.footer .logo', 'logo-square-white.svg'],

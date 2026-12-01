@@ -26,12 +26,6 @@
   outline: 2px solid #5183f5;
   outline-offset: 2px;
 }
-.holm-landing-page .footer .holm-disclosure {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  opacity: 0.85;
-  margin: 1rem auto 0;
-}
 .holm-landing-page {
   position: relative;
 }

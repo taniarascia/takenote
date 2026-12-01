@@ -1,7 +1,7 @@
 import React from 'react'
 import { isMobile } from 'react-device-detect'
 
-import { isHolm, displayName, BackendAccountMenu, BackendSignup, BackendCredits } from '@/backend'
+import { isHolm, displayName, BackendAccountMenu, BackendSignup } from '@/backend'
 import lightScreen from '@resources/assets/screenshot-light.png'
 import darkScreen from '@resources/assets/screenshot-dark.png'
 import squareLogo from '@resources/assets/logo-square-white.svg'
@@ -187,7 +187,6 @@ export const LandingPage: React.FC = () => {
               Contributors
             </a>
           </nav>
-          {isHolm && <BackendCredits />}
         </div>
       </footer>
     </section>

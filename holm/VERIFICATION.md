@@ -66,6 +66,12 @@ The new build passed all 56 Holm tests, the Chromium fixture suite and v1 valida
 
 The complete command ran successfully against app `holm_app_9H9KSsItnoLC` (generation 2), including **61 Holm tests**, the Chromium fixture suite, production build, identity generation and validation (zero warnings). **106 Jest tests / 25 suites** also passed. Live checks confirmed the new host’s description/image URLs and byte-identical original pencil PNG. The previous deployment was not updated by this command.
 
+### Original footer restored (2026-12-01)
+
+Removed the adapter-preview paragraph and extra backup reminder from the landing footer, together with their unused component slot and styling. The original TakeNote name, artwork, Source, Issues and Contributors links remain; licences and deployment documentation are unchanged. A browser regression asserts the exact original footer text and link destinations.
+
+The manual preview command deployed this change to `mer-takenote.fazt.sh`, app `holm_app_9H9KSsItnoLC`, generation 3. All **61 Holm tests**, **106 Jest tests / 25 suites**, the Chromium fixture suite, build and v1 validation passed. A live Chromium comparison confirmed that the preview footer matches `takenote.dev` in text, link destinations and paragraph count.
+
 ### Automated coverage
 
 API/client tests cover authenticated storage selection, anonymous rejection, forged-member rejection, revision conflicts, transactional rollback, shape/size validation, methods/origins, failed loading, serialized saves, quota-error recovery, POST sign-out, dirty-state projection and backup merging.

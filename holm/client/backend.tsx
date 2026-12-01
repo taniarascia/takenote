@@ -110,16 +110,6 @@ export const BackendSignup = () => {
   )
 }
 
-export const BackendCredits = () => (
-  <>
-    <p className="holm-disclosure">
-      Holm adapter preview of <a href="https://github.com/taniarascia/takenote">TakeNote</a>,
-      created by Tania Rascia and contributors. Not an official TakeNote service.
-    </p>
-    <p className="holm-disclosure">Keep exported backups of important notes.</p>
-  </>
-)
-
 export const BackendStatus = () => {
   const { error, syncing, pendingSync, lastSynced } = useSelector(getSync)
   const { notes, error: loadError } = useSelector(getNotes)
