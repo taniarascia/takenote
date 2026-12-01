@@ -10,6 +10,8 @@ There are small integration points in the shared frontend, not a second editor o
 
 Context: [proposal #632](https://github.com/taniarascia/takenote/issues/632). TakeNote remains credited to **Tania Rascia and contributors**, under its original MIT licence. The name and artwork are retained; the contributor-run deployment and release are not claims of upstream endorsement.
 
+**Live contributor-run preview:** [mer-takenote.fazt.sh](https://mer-takenote.fazt.sh).
+
 ## Documentation map
 
 - **Installing or operating the app:** continue with this guide.
@@ -113,7 +115,7 @@ npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 # Install the separately pinned optional build/test tools.
 npm ci --prefix holm/tooling
 
-npm run build:holm
+HOLM_PUBLIC_URL="https://$APP_HOST" npm run build:holm
 holm app identity generate ./holm
 holm app validate ./holm --spec-v1
 holm @"$PEER" app deploy ./holm --spec-v1 --host "$APP_HOST"
@@ -122,6 +124,8 @@ holm @"$PEER" app deploy ./holm --spec-v1 --host "$APP_HOST"
 The skipped root install scripts mean the old native Sass and Cypress binaries are not installed. This is a **Holm build recipe**, not a replacement for the original project's installation instructions. The optional build uses esbuild and Dart Sass without changing the root dependency versions or Webpack configuration.
 
 `build:holm` replaces `holm/web/` and writes `holm/api/main.js`. It ignores `.env`, selects the Holm backend through build aliases, and emits a production bundle without development source maps. Identity generation preserves the authored upstream favicons; messages saying they were kept are expected. The generated HTML must retain both the `root` and `context-menu` elements.
+
+Set `HOLM_PUBLIC_URL` to the public HTTP(S) origin when building a deployment. This writes absolute Open Graph and Twitter image URLs pointing to the original TakeNote pencil artwork (`logo512.png`), rather than Holm’s generated social card. The title and description come from `holm.json`; the description matches the original TakeNote package. Without this variable the build remains portable and Holm supplies its generated image fallback. Rebuild with the new origin after changing the public hostname. This build option does not register a host route or change DNS.
 
 Only `web/` is public. Do not copy `.env`, source maps, tests, dependency folders or credentials into it. Validation checks the package, not real authentication or storage behavior.
 
@@ -149,6 +153,18 @@ There is no automatic upload of demo localStorage data and no automatic GitHub r
 
 Holm imports merge same-name categories, preserve unused IDs, remap conflicting IDs and links, and keep additional scratchpads as ordinary notes. Re-importing a backup may create copies; import is not an automatic synchronization connection. Markdown/ZIP export remains available independently of Holm.
 
+## Maintaining the contributor-run preview
+
+Future deployments of this fork’s preview target **https://mer-takenote.fazt.sh**, app ID `holm_app_9H9KSsItnoLC`, through the existing `zyt-space` peer. With the build/test prerequisites above and an authorized local peer, run:
+
+```sh
+npm run deploy:holm:preview
+```
+
+This explicit, manual command checks the host’s app ID, runs the Holm tests, rebuilds with the new public origin, generates identity assets, validates the package, runs the browser fixture suite, rechecks the target, then updates that same app. It refuses a missing or mismatched target rather than creating an empty replacement. Credentials stay in the local Holm peer store. It does not update the previous deployment or transfer its notes.
+
+**A GitHub push does not automatically deploy.** No Holm deployment workflow is configured in GitHub Actions. This convenience command is only for the contributor-operated preview, not for upstream or other people’s installations; those use their own host/peer with the generic instructions below.
+
 ## Updates and release files
 
 For a deployment made from a local folder, export important notes first, rebuild, generate identity and validate. Inspect the existing app before replacing its files:
@@ -160,6 +176,8 @@ holm @"$PEER" app deploy ./holm --spec-v1 --host "$APP_HOST" --force
 ```
 
 Keep the host and durable app ID. Deployment updates application files, not member-private DS records; changing to a different app ID does not migrate those records. Never use `--force` to take over a different app.
+
+For a hostname change, ask the node operator to attach the new host to the **existing app ID** with `holm @<peer> host add <new-host> --app <existing-app-id>` before rebuilding/redeploying against the new host. Route management requires node-admin authority; deploying to an unused hostname by itself creates a separate app, not a migration. Verify the new host and sign in there before retiring the old route. Browser sessions are host-specific.
 
 For Git-installed apps, follow Holm's current explicit-version installation/update guidance, retain the recorded identity, and verify the target before changes. Do not assume switching from a directory deployment to Git installation is an in-place data migration. Export backups before updating or changing providers.
 

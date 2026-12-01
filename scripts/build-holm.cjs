@@ -3,6 +3,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { createRequire } = require('node:module')
 const root = path.resolve(__dirname, '..')
+const metadata = require('./holm-metadata.cjs')
 const tools = createRequire(path.join(root, 'holm/tooling/package.json'))
 let esbuild, sass
 try {
@@ -14,6 +15,8 @@ try {
 }
 
 async function build() {
+  const config = JSON.parse(await fs.readFile(path.join(root, 'holm/holm.json'), 'utf8'))
+  const head = metadata(config, process.env.HOLM_PUBLIC_URL)
   const web = path.join(root, 'holm/web')
   await fs.rm(web, { recursive: true, force: true })
   await fs.mkdir(web, { recursive: true })
@@ -77,7 +80,9 @@ async function build() {
   // Preserve the upstream HTML mount points: context menus render outside #root via a portal.
   await fs.writeFile(
     path.join(web, 'index.html'),
-    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Private notes on Holm. An independent deployment of TakeNote by Tania Rascia and contributors."><title>TakeNote</title><link rel="icon" href="/favicon.ico"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/logo192.png"><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="' +
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      head +
+      '<link rel="icon" href="/favicon.ico"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/logo192.png"><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="' +
       publicPath(entry[1].cssBundle) +
       '"></head><body><div id="root"></div><div id="context-menu"></div><script defer src="' +
       publicPath(entry[0]) +

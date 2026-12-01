@@ -89,6 +89,24 @@ async function assertUpstreamAsset(page, url, originalPath) {
     assert(landingText.includes('Private storage'))
     assert(landingText.includes('Holm sign-in'))
     assert.equal(await anonymous.title(), 'TakeNote')
+    const description = 'A web-based notes app for developers.'
+    for (const selector of [
+      'meta[name="description"]',
+      'meta[property="og:description"]',
+      'meta[name="twitter:description"]',
+    ]) {
+      assert.equal(await anonymous.locator(selector).getAttribute('content'), description)
+    }
+    const preview = anonymous.locator('meta[property="og:image"]')
+    if (await preview.count()) {
+      const image = await preview.getAttribute('content')
+      assert.equal(new URL(image).pathname, '/logo512.png')
+      assert.equal(
+        await anonymous.locator('meta[name="twitter:image"]').getAttribute('content'),
+        image
+      )
+      await assertUpstreamAsset(anonymous, new URL(image).pathname, 'public/logo512.png')
+    }
     assert(landingText.includes('Sign in to access your notes.'))
     assert.equal(await anonymous.locator('.footer strong').innerText(), 'TakeNote')
     for (const [selector, filename] of [

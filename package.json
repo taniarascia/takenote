@@ -12,6 +12,7 @@
     "server": "nodemon --config config/nodemon.config.json",
     "build": "cross-env NODE_ENV=production webpack --config config/webpack.prod.js",
     "build:holm": "node scripts/build-holm.cjs",
+    "deploy:holm:preview": "node scripts/deploy-holm-preview.cjs",
     "test:holm": "node --test holm/tests/*.test.mjs",
     "test:holm:browser": "node holm/tests/browser-smoke.cjs",
     "prod": "node -r ts-node/register/transpile-only src/server/index.ts",

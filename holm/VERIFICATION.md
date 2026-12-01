@@ -48,7 +48,23 @@ The follow-up addresses the findings without changing the original deployment co
 - Holm backup imports scan delimiters monotonically instead of using the backtracking reference regex. Tests preserve short/full links, ambiguous or unknown references, malformed/nested text and maximum-size unmatched-brace input. An additional local comparison of 3,000 deterministic mixed-token cases matched the previous importer.
 - The localhost-only browser fixture constructs its Request authority from a constant and accepts only validated origin-form targets. Tests reject external/ambiguous targets, preserve bodies and queries, and confirm that local API/static dispatch does not call network fetch. The fixture remains outside the deployed bundle. Constructing a Request is not an outbound request; no production SSRF was demonstrated by the original alert.
 
-Follow-up checks passed: **106 Jest tests / 25 suites**, **52 Holm tests**, the expanded Chromium fixture suite, the Holm build, identity generation and validation (zero warnings), and targeted lint/format checks. The new build was **not deployed**, and the immutable `holm/v0.1.0` release was not replaced. The original-build/Docker/Cypress limitations below remain outstanding; these checks are not a substitute for them.
+Follow-up checks passed: **106 Jest tests / 25 suites**, **52 Holm tests**, the expanded Chromium fixture suite, the Holm build, identity generation and validation (zero warnings), and targeted lint/format checks. At that stage the new build was **not yet deployed**, and the immutable `holm/v0.1.0` release was not replaced. Later preview deployments are recorded below. The original-build/Docker/Cypress limitations below remain outstanding; these checks are not a substitute for them.
+
+### Link-preview refresh (2026-12-01)
+
+The previous directory deployment was updated in place (app `holm_app_LPLCZZhNDbsi`, generation 9). Preview metadata now uses TakeNote's original package description and explicitly links the original `public/logo512.png` pencil artwork for Open Graph and Twitter. Developer credits and licences remain unchanged. Build with `HOLM_PUBLIC_URL` as documented in the README to retain the explicit image URLs.
+
+Checks passed: **56 Holm tests**, the Chromium fixture suite, build, identity generation and App Spec v1 validation (zero warnings). Live HTML contains the new description/image tags; the served preview PNG matches the upstream file byte-for-byte. Anonymous private APIs still return 401; unknown APIs and private source/test paths return 404. A fresh Chromium context verified the landing, signed-out editor protection and node sign-in link with no uncaught errors. Authenticated production note persistence was not retested.
+
+The initial hostname-move plan required a node operator to attach the new host to the existing app ID. The user instead requested a **separate deployment**, so `mer-takenote.fazt.sh` is now live as app `holm_app_9H9KSsItnoLC`, generation 1. It was built with `HOLM_PUBLIC_URL=https://mer-takenote.fazt.sh` and deployed without `--force`. The original app and its notes remain on the previous deployment; no notes were migrated or removed.
+
+The new build passed all 56 Holm tests, the Chromium fixture suite and v1 validation. Live Chromium checks verified HTTPS, landing, the updated description, the byte-identical upstream pencil image, canonical URLs on the new host, anonymous API rejection, private-file exclusion and sign-in navigation with no uncaught browser errors. The old site still returns 200. Authenticated production persistence on the new app remains a manual acceptance step.
+
+### Repeatable preview deployment (2026-12-01)
+
+`npm run deploy:holm:preview` is the manual deployment entry point for `mer-takenote.fazt.sh`. It pins the peer, host and durable app ID, checks the target before building and before publication, and stops on failed tests, validation or an unexpected receipt. Five mocked-command tests cover the target, build origin, failure paths, final target recheck and no automatic retry. No credentials or deployment-on-push workflow were added.
+
+The complete command ran successfully against app `holm_app_9H9KSsItnoLC` (generation 2), including **61 Holm tests**, the Chromium fixture suite, production build, identity generation and validation (zero warnings). **106 Jest tests / 25 suites** also passed. Live checks confirmed the new host’s description/image URLs and byte-identical original pencil PNG. The previous deployment was not updated by this command.
 
 ### Automated coverage
 
@@ -69,7 +85,7 @@ These tests verify the adapter's behavior against a simulated Holm contract. The
 
 ## Live acceptance
 
-The contributor-run preview is [mer-notes.fazt.sh](https://mer-notes.fazt.sh). It is not an upstream-operated TakeNote service.
+The current contributor-run preview is [mer-takenote.fazt.sh](https://mer-takenote.fazt.sh). The previous deployment remains live with its original data. These are separate apps, not upstream-operated TakeNote services. The real-account acceptance evidence below was recorded on the previous deployment.
 
 A real browser verified the landing page, original artwork, manifest, real node-generated sign-in destination and anonymous private-API rejection. Some deployed-editor rendering checks intercepted API replies in the browser; those are asset/UI checks, not authenticated storage tests. No production sessions were fabricated or browser cookies extracted.
 
