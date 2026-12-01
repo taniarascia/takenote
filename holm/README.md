@@ -1,139 +1,201 @@
-# Optional Holm deployment
+# Optional Holm deployment for TakeNote
 
-This is an independent deployment of [TakeNote](https://github.com/taniarascia/takenote), created by **Tania Rascia and contributors**, under its original MIT licence. The existing demo, GitHub backend, npm scripts and Docker configuration are retained. Holm is an additional, explicitly selected build target.
+## Why this exists
 
-The Holm build retains the original **TakeNote** name and logo, following the user's clarified instructions. Attribution remains intact; this does not imply an official TakeNote service or maintainer endorsement. Maintainer outreach: [#632](https://github.com/taniarascia/takenote/issues/632). See VERIFICATION.md for whether the latest branding changes have been deployed.
+This integration is an optional alternative, not a replacement for your existing TakeNote setup. If you already use the demo, Docker or the GitHub-backed version, there is no migration or configuration change to make: continue using your current deployment path. The normal demo/GitHub backend selection, existing npm commands, Docker and Webpack configuration, and root dependency versions are retained. Holm is selected only by the separate `npm run build:holm` command.
 
-**Status:** first login/storage integration deployed for testing, not a completed upstream release. See [VERIFICATION.md](VERIFICATION.md) for checks performed and remaining manual verification. The earlier audit is in [BASELINE.md](BASELINE.md), and the design is in [PORTING_PLAN.md](PORTING_PLAN.md).
+The goal is to let people who use Holm run TakeNote with the node's sign-in and private storage instead of configuring TakeNote's GitHub OAuth application and granting it private-repository access. The original editor, Markdown features, categories and exports are reused. The upstream maintainers are not being asked to operate a hosted service.
 
-## What this version does
+There are small integration points in the shared frontend, not a second editor or a wholesale rewrite. [ARCHITECTURE.md](ARCHITECTURE.md) explains those changes. Preserving the existing setup is a design constraint, not a claim that every legacy environment has been tested: [VERIFICATION.md](VERIFICATION.md) records the passing checks and remaining compatibility gaps.
 
-- Reuses TakeNote's original landing-page structure, styles, screenshots and feature list. Only Holm-specific storage/login wording and a small top-right avatar/account menu differ. The landing page remains accessible while signed in.
-- Uses the Holm node's sign-in and POST sign-out endpoints. Account management is available as **Your Sign-Ins** in the Settings sidebar and landing avatar menu; the editor toolbar retains the original saved-at timestamp.
-- Stores notes, categories and category order in **member-private DS storage**.
-- Keeps the editor, Markdown, search, favorites, scratchpad, trash, keyboard shortcuts and download UI.
-- Autosaves approximately one second after data changes stop, including category and note-metadata changes. The Sync button remains available for explicit retries.
-- Serializes saves and uses transactional revision checks to prevent silent cross-tab/device overwrites.
-- Keeps edits made during an in-flight save pending until a later save succeeds.
-- Shows load/save errors and offers export of unsaved changes. Failed loading never enables a write of an empty workspace.
-- Preserves JSON backup/import and Markdown/ZIP export. Holm imports merge same-name categories, preserve unused note IDs, remap conflicting IDs and internal references, and keep additional imported scratchpads as ordinary notes instead of replacing the current scratchpad.
-- Never automatically uploads the old demo's localStorage notes. Migration is explicit via JSON export/import.
+Context: [proposal #632](https://github.com/taniarascia/takenote/issues/632). TakeNote remains credited to **Tania Rascia and contributors**, under its original MIT licence. The name and artwork are retained; the contributor-run deployment and release are not claims of upstream endorsement.
 
-## Branding decision
+## Documentation map
 
-The earlier Holm preview used **Notes** and a separate notebook icon. The user subsequently clarified that this port should retain the original name and logo, so both build targets now use **TakeNote**. This supersedes the earlier local branding decision; it is not a claim that the upstream maintainer replied or endorsed the deployment. Any AppStore publication remains a separate approval step.
+- **Installing or operating the app:** continue with this guide.
+- **Reviewing the implementation:** read [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Running tests or assessing readiness:** read [VERIFICATION.md](VERIFICATION.md).
 
-The landing page and footer reuse the original color and white SVGs. Browser favicons and home-screen artwork are copied from upstream assets, with explicit icon/manifest links that take precedence over Holm head injection. `holm.symbol.svg` is the original color logo's filled path normalized using `holm app identity symbol`; Holm-generated identity assets use that mark and the original blue `#5183f5`. The existing host and app ID should be retained on redeployment.
+## What is Holm?
 
-## Build locally
+[Holm](https://holmhq.com/) is a self-hosted application platform for individuals and small teams. A **node** is a running Holm server and its durable state. Holm runs as one Go binary with SQLite-backed state and provides app hosting, sign-in and storage. A **peer** is a saved CLI connection to a node. A **Space** groups apps, deployment permissions, allowed hostnames and quotas on that node.
 
-Use Node 22 (tested with 22.23.4). From the repository root:
+A Holm App Spec v1 app consists of static files in `web/` and an optional JavaScript Fetch handler in `api/main.js`. Applications are built before deployment; the node does not run npm, Webpack or a Node.js application server.
+
+This adapter uses static hosting, node sign-in and member-private document storage. It does not require Holm realtime, object storage, scheduled jobs, an external database, outgoing API grants or app-specific secrets. The node's chosen sign-in provider may itself require operator configuration and external services.
+
+**Separate licences:** TakeNote is MIT-licensed. Holm is a separate, closed-source product distributed under the [Holm Usage License](https://license.holmhq.com/v1/). Review its current terms before installing or operating it.
+
+## Read and understand before installing
+
+- [TakeNote's existing documentation](../README.md) describes the original application and deployment options.
+- [Holm overview](https://holmhq.com/) explains the platform.
+- [Holm documentation](https://holmhq.com/docs/) covers installing a node or CLI, provider setup and backups. If someone already hosts a node for you, start with [Join someone’s node](https://holmhq.com/docs/join/) rather than setting up another server.
+- [Holm's complete technical reference](https://holmhq.com/llms-full.txt) is useful for operators and coding assistants. Relevant sections are **Core concepts**, **Installation**, **Peers and remote operation**, **App model**, **Authentication and authorization**, **Networking and routing**, **Persistence, backup and portability**, and **Security and trust model**. Contributors should also read **Raw Fetch handler** and the storage/transaction parts of **Runtime namespace reference**.
+
+In particular, understand that deployment credentials and browser sign-in are different; DNS alone does not create an app route; and private storage isolates members but does not hide their data from the node operator.
+
+## Requirements and responsibilities
+
+| Requirement                                                               | Who provides it?                                                     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| A running Holm node with persistent storage and App Spec v1 support       | Node operator, or an existing node you are invited to use            |
+| Holm CLI and an authenticated peer with permission to publish the app     | Person installing the app                                            |
+| An allowed app hostname, working DNS and HTTPS for public use             | Node operator; Space members use their granted hostnames             |
+| At least one sign-in method enabled for the app's domain                  | Node operator                                                        |
+| Available app/storage quota, appropriate request limits and a backup plan | Node operator and app owner                                          |
+| A supported desktop browser                                               | App user; no mobile redesign is included                             |
+| Git, Node 22 and npm                                                      | Only when building from source, not when installing the prebuilt tag |
+
+The tested combination is **Holm CLI 0.321.0 and node 0.325.0**. Use versions compatible with the current Holm documentation; older versions and every future release have not been established by these tests. Holm is pre-1.0, so check compatibility before upgrades.
+
+### What must be configured in Holm?
+
+1. **Obtain a node.** Join an existing operator's Space using their invitation, or follow the official Holm installation guide to run your own. Installing only the CLI does not create a hosted server. Review and accept platform terms yourself; do not copy someone else's credentials or licence-acceptance command blindly.
+2. **Connect the CLI.** Follow the official peer/join instructions and save the intended connection. Keep credentials outside this repository and all deployed files.
+3. **Choose the app host.** Confirm that it is permitted by your Space and resolves to the node. Public deployments need working HTTPS. A Space member should ask the operator for DNS/provider changes, not obtain broader admin credentials.
+4. **Enable browser sign-in.** The node operator configures an appropriate provider, either node-wide or for the app host. Holm's initialization/admin password is not a normal TakeNote user login. No TakeNote-specific GitHub OAuth app or private-repository permission is needed in Holm mode.
+5. **Check capacity and backups.** The bundle is approximately 3.5 MB, with member workspaces stored separately. Space quotas are shared with other apps; inspect the actual allocation rather than assuming the default 100 MB is all available to TakeNote. The HTTP request limit must accommodate the app’s workspace payloads, up to 512 KiB. The app does not configure provider credentials, quotas, DNS, TLS or node backups for you. Follow Holm's backup/restore procedure rather than assuming a copy of a live SQLite file is a complete backup.
+
+There is no separate database to create, schema migration to run, or TakeNote secret to enter in Holm. The adapter creates the member-private workspace record on the first valid save.
+
+App visitors do not need deployment credentials. Any member who can sign in under the node's app-host policy can use their own private workspace; Space publishing permissions are for the installer. Operators who need restricted sign-up must configure that policy on the node.
+
+Keep the frontend and API on the same origin. Node-owned `/auth/*` routes must not be replaced by app files or a custom login server.
+
+## Choose one installation path
+
+- **Path A: install the prebuilt Git tag** if you want to use the existing release.
+- **Path B: build and deploy from source** if you want to change or review the implementation.
+
+Do not run both against an occupied host expecting an automatic migration between installation types.
+
+### Check the destination first
+
+Replace these example values with your existing peer and permitted hostname. Use the same shell for the following commands:
 
 ```sh
-# Extract the original locked dependency tree without its old native/Cypress install scripts.
+PEER='your-peer'
+APP_HOST='your-permitted-app-host.example.com'
+
+holm --version
+holm peer list
+holm @"$PEER" whoami --format json
+holm @"$PEER" space show
+```
+
+These inspection commands assume a human member credential with the relevant read permissions. If access or the host grant is missing, stop and ask the operator. A configured CLI peer does not sign you into the app in your browser.
+
+### Path A: install the prebuilt Git tag
+
+The contributor's fork publishes the independent `holm/v0.1.0` package:
+
+```sh
+holm @"$PEER" app install github.com/merinm488/takenote/holm@v0.1.0 --host "$APP_HOST"
+```
+
+The installer retrieves the `holm/` folder from that tag. It includes `web/`, bundled `api/main.js`, configuration, identity files and licences. **No build runs during installation.** No local Node/npm setup is needed for this path.
+
+Record the returned app ID, commit and checksum. Open the printed URL and complete the verification steps below. This is a release from the contributor's fork, not an upstream TakeNote release. See the [tagged release notes](https://github.com/merinm488/takenote/blob/holm/v0.1.0/holm/RELEASE.md) and [installation evidence](VERIFICATION.md#git-installation).
+
+### Path B: build and deploy from source
+
+Use a separate checkout so the Holm build's dependency-install procedure does not disturb a working legacy development environment. Before upstream integration, the adapter is available on the contributor's branch:
+
+```sh
+git clone --branch holm-adapter https://github.com/merinm488/takenote.git takenote-holm
+cd takenote-holm
+
+# Tested with Node 22.23.4 and npm 10.9.9.
+# Extract the original locked dependencies without old native/Cypress install scripts.
 npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 
-# Isolated optional compiler/test tools; does not upgrade the root dependencies.
+# Install the separately pinned optional build/test tools.
 npm ci --prefix holm/tooling
 
 npm run build:holm
 holm app identity generate ./holm
 holm app validate ./holm --spec-v1
+holm @"$PEER" app deploy ./holm --spec-v1 --host "$APP_HOST"
 ```
 
-`build:holm` uses pinned esbuild/Dart Sass, selects the Holm backend modules through explicit build aliases, and defines `TAKENOTE_BACKEND=holm`. It does not load `.env`, so a local `DEMO=true` does not accidentally produce a demo deployment. It produces a production bundle without eval source maps or dev-server code.
+The skipped root install scripts mean the old native Sass and Cypress binaries are not installed. This is a **Holm build recipe**, not a replacement for the original project's installation instructions. The optional build uses esbuild and Dart Sass without changing the root dependency versions or Webpack configuration.
 
-- Frontend output: `holm/web/` (owned/replaced by this build). Original favicon/logo files and an authored `manifest.json` are included; identity generation deliberately preserves the authored favicons.
-- Backend output: `holm/api/main.js` (bundled standard Fetch handler; no Node runtime required on the node).
-- Original `dist/`, Webpack configs, root lockfile and root dependency versions are not changed by this build.
-- `holm/tooling/package-lock.json` pins only the optional build/test tools.
-- The original upstream build still requires a compatible environment; the Holm build is not evidence that old native dependencies work on Node 22.
+`build:holm` replaces `holm/web/` and writes `holm/api/main.js`. It ignores `.env`, selects the Holm backend through build aliases, and emits a production bundle without development source maps. Identity generation preserves the authored upstream favicons; messages saying they were kept are expected. The generated HTML must retain both the `root` and `context-menu` elements.
 
-## Test
+Only `web/` is public. Do not copy `.env`, source maps, tests, dependency folders or credentials into it. Validation checks the package, not real authentication or storage behavior.
+
+## Verify the installation
+
+Use disposable content first:
+
+1. Open the app URL. Confirm the TakeNote landing page loads and **Open notes** leads to the node's sign-in page when signed out.
+2. Sign in using a configured provider. Create a note and category, favorite the note, and wait for the saved-at timestamp.
+3. Refresh and confirm the content remains. Check the same account from another browser/profile.
+4. Open note/category menus, use **Settings → Your Sign-Ins**, and verify sign-out removes private content from the UI.
+5. Use a different account and confirm it cannot see the first account's notes.
+6. Edit from two tabs. A stale save should report a conflict and offer export instead of overwriting newer data.
+7. Check JSON backup/import and Markdown/ZIP export before relying on the app for important notes.
+
+An anonymous request to `https://your-app-host/api/me` should return 401; so should private note reads/writes while signed out. The real browser session is required to verify authenticated behavior. Automated fixture tests are not proof of production member isolation; see [VERIFICATION.md](VERIFICATION.md).
+
+## Moving existing notes
+
+There is no automatic upload of demo localStorage data and no automatic GitHub repository migration.
+
+1. Export a JSON backup through the original TakeNote's **Settings → Data management**. Keep an untouched copy.
+2. Sign into the intended Holm account and explicitly import that backup.
+3. Verify the notes, categories and links before retiring the old installation.
+
+Holm imports merge same-name categories, preserve unused IDs, remap conflicting IDs and links, and keep additional scratchpads as ordinary notes. Re-importing a backup may create copies; import is not an automatic synchronization connection. Markdown/ZIP export remains available independently of Holm.
+
+## Updates and release files
+
+For a deployment made from a local folder, export important notes first, rebuild, generate identity and validate. Inspect the existing app before replacing its files:
 
 ```sh
-CI=true npm test -- --runInBand
-npm run test:holm
-
-# Once per machine if a matching Chromium is not already installed:
-node holm/tooling/node_modules/playwright-core/cli.js install chromium
-npm run test:holm:browser
+holm @"$PEER" app info "$APP_HOST"
+# Only for the same app/host you own and intend to update:
+holm @"$PEER" app deploy ./holm --spec-v1 --host "$APP_HOST" --force
 ```
 
-The browser suite starts its own **loopback-only port 3001** fixture and stops it afterward. It uses disposable browser contexts and in-memory member storage, not your real profile, notes or Holm sessions. The fixture's fake identities are test-only and are never included in the deployed API. Do not expose the fixture publicly. It is not a replacement for testing real Holm sign-in and member storage.
+Keep the host and durable app ID. Deployment updates application files, not member-private DS records; changing to a different app ID does not migrate those records. Never use `--force` to take over a different app.
 
-## Deploy
+For Git-installed apps, follow Holm's current explicit-version installation/update guidance, retain the recorded identity, and verify the target before changes. Do not assume switching from a directory deployment to Git installation is an in-place data migration. Export backups before updating or changing providers.
 
-Use an existing peer and a host allowed by your Space:
+The development branch intentionally ignores `holm/web/`, `holm/api/main.js`, `holm/holm.generated.json` and installed dependencies. Versioned release tags contain the built artifacts, identity record, original licence and dependency legal notices in a separate packaging commit. **Do not move published version tags:** Holm pins their checksums. Changed release bytes require a new version.
 
-```sh
-holm @<peer> whoami --format json
-holm @<peer> space show
-holm @<peer> app deploy ./holm --spec-v1 --host <allowed-host>
-```
+## Privacy, limits and recovery
 
-Record the app ID. For subsequent deployments to **that same app/host you own**, add `--force`; do not use it to take over a different app. Deployment replaces application files, not the member-private notes in DS.
+Private APIs authenticate on the server and use only member-private DS storage. They do not use a client-supplied user ID to choose a namespace. Private note text is not cached in localStorage; editor preferences remain browser-local.
 
-Only `web/` is public. Source, test fixtures and build tools outside `web/` are not public web files. The node needs no app-specific GitHub secret, external database, egress grant, email API, scheduled job, S3 bucket or realtime server for this version. Sign-in provider configuration belongs to the existing Holm node.
+The node operator can access stored data: this is **not end-to-end encryption**. Deleting a note does not remove copies in operator backups. Analytics-script injection is disabled, but operational logs may still exist. Markdown can display external HTTPS images; those hosts receive the image requests.
 
-### Git installation / release tags
+| Limit            | Current behavior                                                         |
+| ---------------- | ------------------------------------------------------------------------ |
+| Workspace        | 512 KiB of encoded notes/categories JSON                                 |
+| Individual note  | 128 KiB UTF-8 text                                                       |
+| Counts           | Up to 1,000 notes and 200 categories, within the total limit             |
+| Node/Space quota | Separate, shared with other apps; the operator may impose tighter limits |
+| Preferences      | Browser-local, not synchronized                                          |
+| Mobile           | Not validated; no mobile editor redesign                                 |
 
-The `holm/v0.1.0` release tag contains the built `web/`, bundled `api/main.js`, `holm.generated.json`, app configuration, icon, documentation and licences. No npm install, compiler or Node runtime is required on the Holm node.
+The workspace bound is an application design choice, not Holm's maximum storage capacity. Check the node's request limits and available quota. Limits are not a guarantee of stress-tested performance at every boundary.
 
-Install from the maintained fork on a host permitted by your Space:
+- **Unsaved changes:** wait for the saved timestamp before closing. There is no durable offline write queue.
+- **Failed load:** writes stay disabled; reload to retry. An error is not treated as an empty account.
+- **Save/network/quota error:** edits remain in memory. Export a backup; resolve the problem and use **Sync** to retry.
+- **Conflict or account change:** automatic writes pause. Export unsaved work before reloading/signing in, then reconcile explicitly. Reloading without a backup discards unsaved changes.
+- **Invalid/oversized import:** the workspace is left unchanged and an error is shown.
 
-```sh
-holm @<peer> app install github.com/merinm488/takenote/holm@v0.1.0 --host <allowed-host>
-```
+Not included: realtime collaboration, automatic conflict merging, version history, automatic backups, unlimited storage or automatic GitHub migration.
 
-Use a new host for a separate installation. Do not use this command to replace an unrelated app or assume it migrates data from an existing directory deployment. The main test deployment remains at `https://mer-notes.fazt.sh`; its host/app ID are not changed by the release installation test.
+## Troubleshooting and contributing
 
-The development branch keeps generated files ignored. Release tags point to separate packaging commits with built output, `LICENSE`, `web/LICENSE.txt` and dependency legal notices included. Published version tags are immutable; never move one to different bytes, because Holm pins the release checksum. See [tagged release notes](https://github.com/merinm488/takenote/blob/holm/v0.1.0/holm/RELEASE.md) for package details and the current source branch's VERIFICATION.md for the successful fresh-install test and its scope.
+If the hostname does not resolve, HTTPS fails, or no sign-in method is available, check the node's DNS/TLS/provider setup with its operator. Do not work around those issues by disabling TLS verification or publishing a development login fixture.
 
-This early adapter release is not an upstream TakeNote release or a claim that the deferred original production/Docker/Cypress checks passed. No upstream PR or AppStore publication is part of packaging it.
+For app errors, inspect the browser console and authorized app logs without sharing credentials or private notes. A missing `context-menu` mount element causes React errors when opening menus; use the supplied build script rather than a hand-written minimal HTML shell.
 
-## Privacy and storage
+For code changes, read [CONTRIBUTING.md](../CONTRIBUTING.md), [ARCHITECTURE.md](ARCHITECTURE.md) and the [test instructions and known gaps](VERIFICATION.md). Keep unrelated dependency upgrades and refactors separate from this adapter.
 
-Every private API checks `env.holm.auth.getMember()`. Storage uses only `env.holm.app.member.ds`, with no client-selected namespace. A workspace is one bounded document in the member-private `workspace` collection, with a schema version and revision counter. Its notes/categories/revision change in a single synchronous DS transaction.
-
-API responses are `Cache-Control: no-store`. Same-origin JSON writes require a revision and the identity that loaded the workspace; the latter is compared against the authenticated member, never used to select a storage scope. Different-account writes are rejected. No private notes are copied into localStorage; editor preferences remain local to the browser.
-
-**The node operator can access stored data.** This is not end-to-end encryption. Deleting a note does not erase copies retained in operator backups. Keep your own exported backups. Analytics script injection is disabled for this app, but that is not a claim that the node keeps no operational logs or traffic statistics.
-
-## Limits and recovery
-
-| Limit | Current behavior |
-| --- | --- |
-| Workspace | Maximum **512 KiB** of encoded JSON, including all notes/categories |
-| Individual note text | Maximum **128 KiB** UTF-8 |
-| Counts | Up to 1,000 notes and 200 categories, still subject to total size |
-| Holm Space quota | Shared with your other apps; separate from the workspace limit |
-| Mobile support | Not validated; no mobile editor redesign is included |
-| Preferences | Browser-local; not synchronized across devices |
-
-These conservative application limits keep whole-workspace sync below Holm's documented default 1 MiB request-body ceiling. A node owner can configure tighter limits. A first deployment is not a load-test guarantee at every limit.
-
-- **Wait for the saved-at timestamp** before closing the tab. Unsaved changes are in memory, not an offline queue.
-- **Connection/quota failure:** edits stay visible and dirty. Export a backup if needed, then use Sync after the problem is resolved. No endless automatic retry loop.
-- **Conflict:** another tab/device saved a newer revision. Automatic writes pause. Export the unsaved backup, reload the latest version, and explicitly import/reconcile the changes. Reload without exporting discards local unsaved work.
-- **Session expiry/account change:** saving pauses. Export unsaved work, then reload/sign in. Account switching cannot redirect the previous account's queued saves into the new account's storage.
-- **Failed initial load:** do not assume the account is empty. The adapter disables writes; reload to retry.
-- **Import validation failure:** the existing workspace is left unchanged and an error is shown. Oversized or malformed backups must be corrected before importing.
-
-Not included: live collaborative editing, automatic conflict merging, offline write queues, automatic GitHub migration, version history, automatic backups, mobile redesign or unlimited storage.
-
-## Display-copy updates
-
-Landing and About copy is intentionally brief. The welcome note follows TakeNote's original introduction/source/features structure, preserving the original editor feature descriptions and updating the storage, sign-in and analytics wording for Holm. The UI no longer repeats desktop-only, operator-access, encryption or workspace-limit boilerplate; the actual trust model, limits and failure behavior remain documented above and are unchanged. An exact, untouched copy of any of the three previous generated welcome templates (including the Notes feature tour) is refreshed when read, without writing to storage during the read. Customized notes are never rewritten. If the longer feature tour would exceed a nearly full workspace's existing size limit, the old welcome copy is retained so the workspace remains loadable. The refreshed text is persisted only if a later normal save includes it.
-
-## API contract
-
-| Endpoint | Behavior |
-| --- | --- |
-| `GET /api/me` | Minimal member profile and node-generated login/account/logout URLs; 401 if signed out |
-| `GET /api/sync` | Atomic notes/categories snapshot, member identity, revision and saved timestamp; ETag |
-| `GET /api/sync/notes` | Compatibility array view |
-| `GET /api/sync/categories` | Compatibility array view |
-| `POST /api/sync` | `{ notes, categories }`, same-origin JSON, `If-Match: "workspace-N"`, `X-Workspace-Member`; transactionally saves or returns 409 |
-
-Private access while signed out returns 401. Unknown API paths return JSON 404; unsupported methods return 405. Missing revision returns 428, invalid JSON 400, invalid shape 422, and oversized input 413. Node-owned `/auth/*` routes are not reimplemented by the app.
+When reporting a problem, say that you are using the Holm target, include the source commit or release tag, CLI/node versions and steps to reproduce, and redact private content and credentials. The adapter contributor offers to maintain the Holm-specific integration; the node operator remains responsible for hosting, sign-in providers, upgrades and backups. Adding this target does not ask the original maintainers to run a server or support someone else’s node.

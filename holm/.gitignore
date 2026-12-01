@@ -1,4 +1,7 @@
+# Reproducible build/identity output: include in release packaging tags, not source PRs.
 /web/
 /api/main.js
-/tooling/node_modules/
 /holm.generated.json
+
+# Installed optional tools stay local; commit their manifest and lockfile instead.
+/tooling/node_modules/

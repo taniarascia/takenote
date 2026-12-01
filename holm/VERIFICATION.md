@@ -1,170 +1,133 @@
-# Integration verification and deployment record
+# Verification and review checklist
 
-Date: 2026-11-30. This is a **test deployment of the first Holm integration**, not a completed upstream release.
+This document separates automated evidence, contributor-reported manual acceptance and unverified behavior. See [README.md](README.md) for installation and [ARCHITECTURE.md](ARCHITECTURE.md) for the code boundaries.
 
-## Deployment
+## Reproduce the automated checks
 
-- URL: <https://mer-notes.fazt.sh>
-- App ID: `holm_app_LPLCZZhNDbsi`
-- Live display name: **TakeNote**, with the upstream logo restored. The existing host and app ID are unchanged.
-- Latest deployment: **generation 8**, Holm App Spec v1, 28 deployed files (3,496,143 bytes uncompressed).
-- Peer: `zyt-space`; host is within the existing Space grant.
-- The initial deployment did not use `--force`. Later updates used it only for this same newly created app.
-- CLI: 0.321.0; target node reports 0.325.0. Validation and deployment succeeded despite the version warning. Neither binary was upgraded.
-- Source branch: `holm-adapter`; restored-branding source committed/pushed as `93c5af52fb6b67b3ae41d94823376807f82f9323`. The separate installable `holm/v0.1.0` tag is published and tested below. No upstream PR, AppStore submission or additional maintainer message has been made.
-
-## Automated checks
-
-| Check | Result |
-| --- | --- |
-| Jest tests (101 original + 2 sidebar tests) | **103 passed, 24 suites** |
-| API/client/import/welcome tests (`npm run test:holm`) | **42 passed** |
-| Separate production build (`npm run build:holm`) | **Passed** |
-| Icon/identity generation | **Passed** |
-| `holm app validate ./holm --spec-v1` | **Passed, zero errors/warnings** |
-| Original demo browser regression | **Passed** using the previously documented local compatibility runner |
-| Browser suite against isolated in-memory API fixture | **Passed**, including the app's restrictive CSP |
-| Tracked root dependency lockfile and Webpack/Docker configs | Unchanged |
-
-API/client/import tests cover unauthenticated rejection, minimal identity responses, private namespace selection, forged-member rejection, revision conflicts, transaction rollback, payload validation/limits, request methods/origins, failed hydration, serialized writes, quota recovery, sign-out method, dirty projection and safe backup merging.
-
-Browser acceptance covers:
-
-1. Signed-out landing and API rejection.
-2. Debounced note autosave, without private note content in localStorage.
-3. Category/favorite autosave without clicking Sync.
-4. Reload persistence and Markdown preview.
-5. A second session for the same member loads the notes; a different member cannot see them.
-6. Edits typed during an in-flight save are retained by a later serialized save.
-7. A stale tab cannot overwrite newer notes; its unsaved content remains exportable.
-8. A failed initial load cannot write an empty workspace.
-9. Backup import merges category references and autosaves; ZIP export contains the imported text.
-10. Sign-out uses POST and clears private UI.
-11. No uncaught JavaScript errors or CSP violations during these flows.
-
-**Important boundary:** those signed-in browser/API tests use a loopback-only fake Holm environment with separate in-memory member namespaces. They verify the adapter's behavior, not the real node's member-storage implementation. Fake identities and the preview server are not in `api/main.js` or the public deployed files.
-
-## Live checks
-
-Verified with a real browser against the deployed host:
-
-- Landing page returns HTTP 200 with the expected production bundle; generation 8 restores the original TakeNote name/logo while retaining attribution and the unofficial-deployment disclosure.
-- Sign-in link uses the real node-generated URL and opens Holm's real login page, including its Google/Telegram options.
-- Signed-out requests to `/api/me`, `/api/sync`, `/api/sync/notes` and `/api/sync/categories` return **401** with `Cache-Control: no-store`.
-- Signed-out POST to `/api/sync` returns **401**.
-- Unknown API routes return JSON **404** rather than the SPA.
-- The served editor also rendered without runtime errors using intercepted fixture identity/data replies; this checked deployed assets, **not real authenticated access or storage**.
-- App-level headers restrict scripts/connections to the same origin, disable framing, prohibit objects and set no-referrer/nosniff. Inline styles remain allowed for the existing React layout. External HTTPS Markdown images remain allowed.
-
-A default Python urllib request was rejected by the fronting CDN with error 1010, while Chromium loaded the site normally. No CDN/security setting was changed to get around that client-specific refusal.
-
-## Landing-page revision (generation 4)
-
-The bespoke Holm landing page was removed. The Holm build now reuses the upstream landing component and stylesheet: original heading, light/dark screenshots, feature list, signup-panel shape and footer. Holm-specific slots supply corrected storage/login copy, preview attribution and a small top-right avatar disclosure. Public name/icon remain the existing temporary independent branding; no branding permission is claimed.
-
-The account panel supports click, keyboard activation, Escape with focus restoration, outside-click dismissal and narrow viewports. Signed-out visitors get the real node sign-in link. Signed-in visitors can view the homepage and access Open notes, Account settings and POST sign-out; the editor route remains protected. The homepage does not fetch private note data.
-
-The 101 original tests and 34 adapter tests remain passing. Expanded browser checks passed for the new layout/copy, both loaded screenshots, account-panel interaction and signed-in/signed-out routing, alongside the existing storage checks. A live browser verified generation 4's bundle, both screenshots, corrected text, avatar menu and real Holm sign-in destination without JavaScript errors. The original local demo landing retains its original demo wording and has no Holm avatar menu.
-
-## Copy, navigation and name revision (generation 5)
-
-The public Holm name is now **Notes**, including document title, node sign-in branding, generated icons/manifest, footer and welcome template. The host/app ID stayed the same. Landing copy now ends “Sign in to access your notes.” The requested desktop-only, operator-access/encryption and workspace-limit/conflict boilerplate was removed from landing, About and generated welcome text; actual limits, validation and conflict protections are unchanged.
-
-The editor Account link moved to **Your Sign-Ins** in the Settings sidebar. The landing avatar uses the same link label. The toolbar reuses the original `LastSyncedNotification` timestamp, retaining pending/syncing/error states. Saves now record/return a server timestamp; reload restores it, with a read-only DS `_updatedAt` fallback for older records.
-
-An exact, unedited copy of the old generated welcome is refreshed in the read response without a storage write. Custom-edited notes are not rewritten. Unit/API tests cover that boundary, and browser tests cover the restored timestamp (including after reload), Settings link placement, revised copy and rename. A real browser confirmed the live title, manifest and node sign-in branding. Deployed editor/Settings rendering was also checked with browser-intercepted fixture data, not a real signed-in storage session.
-
-## Original-style welcome tour (generation 6)
-
-The generated welcome note now mirrors TakeNote's original introduction, source link and 13-item feature tour. The first ten editor-feature descriptions are checked against the upstream demo source and remain identical; the deployment-specific bullets now describe Holm private storage, node sign-in and disabled analytics-script injection. The name remains Notes and original authors/source remain credited. No UI layout, permissions or storage limits changed.
-
-Exact untouched copies of both previous Holm welcome templates refresh on read. Customized notes and unrelated IDs are preserved, and reads do not write to storage. A capacity guard retains the shorter old template if expanding it would exceed a nearly full workspace's existing size limit. Unit/API tests cover both template versions, the preservation boundary and capacity guard; the browser suite verifies the feature tour and all 13 rendered Markdown bullets.
-
-## Context-menu fix (generation 7)
-
-The note and category three-dot menus both reproduced a blank editor in the generation-6 Holm build: opening either menu raised React error #200 and unmounted `#root`. The original demo path, checked with the existing local compatibility runner in disposable browser contexts, opened both menus without errors.
-
-The Holm HTML generator had omitted the upstream `public/template.html` mount point `<div id="context-menu"></div>`. The unchanged `ContextMenu.tsx` calls `ReactDOM.createPortal` with that element; without it the portal target is null. `scripts/build-holm.cjs` now preserves this sibling of `#root`. No shared menu components, storage behavior or original build configuration were changed.
-
-The expanded browser suite failed against the old bundle with the reproduced React error, then passed after rebuilding. It now exercises both three-dot and right-click menus, note favorite toggling, category renaming, menu dismissal, autosave and continued editor rendering without browser errors. The 103 Jest tests and 41 adapter tests also pass; the Holm build, identity generation, validation and targeted code-formatting checks pass.
-
-Deployed with the user's approval as generation 7 to the same `holm_app_LPLCZZhNDbsi` / `mer-notes.fazt.sh`, after confirming the host/app mapping and deployment authority. The node accepted 25 files (3,466,963 bytes). The deployment updated application files only; no Git release was published. Consult branch history for source commit/push status.
-
-Live checks confirmed the restored mount point in the served HTML, a working landing page, and signed-out `/api/me` returning 401 with `Cache-Control: no-store`. A disposable browser loaded the deployed editor assets with browser-intercepted fixture API replies: both note/category three-dot and right-click menus opened and dismissed without clearing the editor, JavaScript errors or CSP violations. These assistant-run checks did not access or write real authenticated storage.
-
-**User confirmation:** after deployment, Merin confirmed the menu fix works while signed in. Subsequently, after receiving the five-check live-account checklist (persistence, same-account access from another browser, different-account isolation, account management/sign-out, and conflicting edits), Merin reported: “done everything is working perfectly.” The results below are recorded as user-reported manual acceptance, not independently executed authenticated tests by the assistant.
-
-## Original branding restored (generation 8)
-
-The user clarified that the port should retain TakeNote's original name and logo. The deployed Holm build now uses **TakeNote** for the document title, footer, About tab, welcome note, manifest and Holm identity metadata. It reuses the exact original landing/footer SVGs, favicon and home-screen PNGs. The canonical Holm symbol is normalized from the upstream color logo, and generated identity assets use the original blue `#5183f5` with flat styling. Original author attribution and the unofficial-deployment disclosure remain. No maintainer approval is inferred from the user's instruction.
-
-The generated welcome also recognizes the exact previous Notes feature tour, in addition to the two earlier templates. All three refresh only when untouched, without writing storage during reads; customized notes are preserved. Existing workspace limits, private storage, autosave, conflict handling and the context-menu fix are unchanged.
-
-The 103 Jest tests, 42 adapter tests, expanded browser suite, production build, identity generation and Holm validation pass locally. Browser checks compare served landing/footer/favicon/PWA artwork byte-for-byte with upstream files and verify TakeNote titles and welcome text.
-
-With the user's explicit approval, this build was deployed as generation 8 to the same `holm_app_LPLCZZhNDbsi` / `mer-notes.fazt.sh`, after checking ownership and validation. The node accepted 28 files (3,496,143 bytes). The deployment itself did not commit/push source or publish a release; subsequent source/tag publication is recorded below.
-
-A live browser confirmed the TakeNote document/footer/manifest names, original artwork bytes, and the real node sign-in page displaying TakeNote. Anonymous `/api/me` remains 401 with `Cache-Control: no-store`. Deployed editor/welcome/About rendering and both menus also passed with browser-intercepted fixture API replies, without JavaScript or CSP errors. Those editor checks did not access or modify real authenticated storage.
-
-## Git-installable release v0.1.0
-
-Published with the user's approval:
-
-- Git address: `github.com/merinm488/takenote/holm@v0.1.0`.
-- Tag: `holm/v0.1.0` (annotated, immutable).
-- Packaging commit: `95d7607fd54e5dfcc040d54d9beee05f7338a647`, based on source commit `93c5af52fb6b67b3ae41d94823376807f82f9323`.
-- Includes built `web/`, bundled `api/main.js`, generated identity, configuration/icon, original `LICENSE`, public `web/LICENSE.txt`, and dependency legal notices. No `.env` or `node_modules` was committed. A targeted secret-pattern scan passed; this is not a complete security audit.
-- The package was committed in a separate detached worktree and pushed as a tag, keeping generated files out of the source-only `holm-adapter` branch.
-
-A fresh clone of the published tag contained all required artifacts and passed `holm app validate --spec-v1` without installing dependencies or running a build. Then the following actual Git installation succeeded:
+Use the isolated Holm dependency-install/build instructions in the README. From the repository root:
 
 ```sh
-holm @zyt-space app install github.com/merinm488/takenote/holm@v0.1.0 --host mer-takenote-install-test.fazt.sh
+CI=true npm test -- --runInBand
+npm run test:holm
+npm run build:holm
+holm app identity generate ./holm
+holm app validate ./holm --spec-v1
+
+# Only if the matching browser is not installed:
+node holm/tooling/node_modules/playwright-core/cli.js install chromium
+npm run test:holm:browser
 ```
 
-- Test host: <https://mer-takenote-install-test.fazt.sh>.
-- New app ID: `holm_app_f5oSbW2zXmrI`; source reported by node: `git`.
-- Resolved commit: `95d7607fd54e5dfcc040d54d9beee05f7338a647`; version: `0.1.0`.
-- Recorded checksum: `h1:/ZhfoFFJ0zQG9UVoy//NxUYOY/bS+U9jb3bSRZB6/4k=`.
-- Installed v1 deployment: 28 files, 3,496,143 bytes.
-- CLI 0.321.0 / target node 0.325.0; no upgrade or build step was performed during installation.
+The browser suite starts a loopback-only fixture on `localhost:3001` and stops it afterward. Leave that port available. It uses disposable browser contexts and fake member namespaces in memory, not a user's browser profile or production credentials. Do not expose this fixture publicly or include it in `web/` or the API bundle.
 
-Live verification on the newly installed app passed: TakeNote title/manifest and landing; served JS/CSS/images/favicons/legal notices byte-identical to the fresh tag clone; all four private GET endpoints and anonymous sync POST return 401; private responses use `no-store`; unknown API and source/test-file URLs return 404; the signed-out editor redirects to the homepage; the real node sign-in page displays TakeNote. Editor/welcome/Settings rendering and both menus passed with browser-intercepted fixture API replies, without JavaScript/CSP errors or real authenticated writes. An initial navigation waiting for the full page-load event timed out; subsequent HTTP and DOM-ready browser checks passed without changing app or CDN configuration.
+`test:holm:browser` uses the existing built files, so rebuild first after frontend changes. `holm app validate` checks ingestion, not execution of the app or correctness of the node's private storage.
 
-**Scope:** this was a fresh app installation on the existing test node, not a newly provisioned node or a repeat of real-account storage acceptance on the new test app. The user's real-account acceptance on the main deployment remains recorded separately below. The separate unlisted test installation is retained for inspection. The main `mer-notes.fazt.sh` app retained ID `holm_app_LPLCZZhNDbsi`, source `deploy`, generation 8 and its previous update timestamp; it was not replaced or redeployed.
+## Recorded results
 
-Evidence files: `/tmp/takenote-v010-install.json`, `/tmp/takenote-v010-fresh-validation.log`, `/tmp/takenote-v010-installed-info.json`, `/tmp/takenote-v010-main-info.json`, `/tmp/takenote-v010-install-smoke.log`; fresh clone `/tmp/takenote-tag-check.DgXCT0/repo`. Temporary files may later be removed; the commit, checksum and result are recorded here. Never move the published version tag; changes require a new version.
+Checks recorded on 2026-11-30 using macOS arm64, Node 22.23.4 and npm 10.9.9. Holm CLI 0.321.0 and node 0.325.0 were used for deployment/install checks; their version warning did not prevent those operations.
 
-## Real-account acceptance
+| Check                                                       | Result and scope                                                                                     |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Original unit/component suite plus sidebar regression tests | 103 passed, 24 suites; 101 tests belong to the original suite                                        |
+| Holm API/client/import/welcome tests                        | 42 passed                                                                                            |
+| Separate Holm production build                              | Passed                                                                                               |
+| Identity generation and App Spec v1 validation              | Passed, zero validation warnings                                                                     |
+| Holm browser suite                                          | Passed against the loopback-only fixture using headless Chromium                                     |
+| Original demo smoke                                         | Passed using the qualified compatibility runner described below, not the unmodified production build |
+| Live unauthenticated checks                                 | Landing/sign-in destination, private API rejection and source-file exclusion passed                  |
+| Git-tag installation                                        | Passed as a new app on the existing test node, without a build step                                  |
+| Real-account acceptance                                     | Reported successful by the contributor; distinct from automated fixture tests                        |
 
-**User-reported pass:** the requested live-account checklist is complete based on Merin's confirmation. No user cookies or credentials were extracted or test sessions minted by the assistant. This does not establish load/quota limits, every core-feature edge case, or original-build compatibility.
+No separate Firefox or Safari acceptance has been recorded. Automated Chromium testing is not a claim that every browser, device or Holm version was tested.
 
-- [x] Sign in at the deployed URL, create a note/category and wait for the **saved-at timestamp**.
-- [x] Refresh; verify the exact text, category and favorite state remain.
-- [x] Open another browser/profile, sign in to the same account and verify the note appears.
-- [x] Open **Your Sign-Ins**; sign out and confirm private notes disappear and the editor requires sign-in.
-- [x] Use a different real account and confirm it cannot see the first account's notes.
-- [x] Edit from two tabs; verify the stale tab shows a conflict and offers export rather than silently overwriting newer changes.
-- [ ] Record any live runtime/DS/quota incompatibility before calling the port complete.
+### Automated coverage
 
-Anonymous API rejection was verified separately by the assistant; the user's sign-out confirmation is a UI-flow result, not a recorded HTTP trace of session invalidation.
+API/client tests cover authenticated storage selection, anonymous rejection, forged-member rejection, revision conflicts, transactional rollback, shape/size validation, methods/origins, failed loading, serialized saves, quota-error recovery, POST sign-out, dirty-state projection and backup merging.
 
-## Original deployment compatibility audit
+Welcome tests cover fresh content, recognition of all three prior generated templates, preserving customized/unrelated notes, read-only refreshes and a capacity guard.
 
-A side-by-side comparison against unchanged upstream is recorded in [COMPATIBILITY.md](COMPATIBILITY.md). Original unit tests pass on both snapshots (101 upstream, 103 with the adapter). The same original-build and Cypress blockers reproduce on both under this Mac's Node 22 environment; the full typecheck also reports the same 33 dependency-declaration errors. Source-only typechecking passes when dependency declaration checks are explicitly skipped, without changing repository configuration.
+Browser checks cover:
 
-An explicit full-source lint run found adapter-introduced import spacing and JSX escaping issues that the existing npm lint command missed. Those local cleanup changes now leave exactly the same single pre-existing lint error as upstream. Jest, Holm tests/build/validation, the Holm browser suite and the qualified original-demo smoke all pass afterward. No dependency or original build/Docker/CI configuration was changed. Docker and clean compatible-environment production/Cypress checks remain blocked, so upstream CI and full compatibility are not claimed green.
+- The original landing layout, TakeNote identity and artwork, account-menu interaction, and signed-in/signed-out routing.
+- Note/category/favorite autosave, reload persistence, Markdown preview and saved timestamps.
+- Same-member/different-member fixture namespaces and edits during an in-flight save.
+- Conflict recovery/export, failed-load write protection, backup import and ZIP export.
+- Both three-dot and right-click menus, favorite toggling, category renaming and continued editor rendering.
+- Sign-out UI cleanup and absence of uncaught JavaScript/CSP errors.
 
-## Current user-directed scope
+These tests verify the adapter's behavior against a simulated Holm contract. They do **not** independently establish the production node's authentication or member-storage isolation.
 
-The user approved committing/pushing the current source and publishing/testing the Git-installable `holm/v0.1.0` package. Legacy Linux/Docker/Cypress environment work is deferred. The user requested no tracker edit, chose not to record a demo video, and will discuss the findings with Jikku in a meeting. These are scope decisions, not evidence that the original program's tracker/demo/compatibility requirements were completed or waived by the manager. No upstream PR or AppStore publication is authorized in this task.
+## Live acceptance
 
-## Remaining program deliverables
+The contributor-run preview is [mer-notes.fazt.sh](https://mer-notes.fazt.sh). It is not an upstream-operated TakeNote service.
 
-- Original production build, Docker and upstream Cypress verification in a compatible environment; see [COMPATIBILITY.md](COMPATIBILITY.md) for the current comparison and next checks, and BASELINE.md for the historical baseline.
-- Complete any remaining core-feature coverage (such as trash/restore, category ordering, shortcuts and note links); the live-account checklist above is user-verified.
-- Review of limits and release readiness; stress/limit behavior on the real node has not been established.
-- Team tracker update with the deployed URL and issue link.
-- 60-second demo and upstream PR, or a credited maintained fork according to the maintainer's response.
+A real browser verified the landing page, original artwork, manifest, real node-generated sign-in destination and anonymous private-API rejection. Some deployed-editor rendering checks intercepted API replies in the browser; those are asset/UI checks, not authenticated storage tests. No production sessions were fabricated or browser cookies extracted.
 
-The implementation does not provide mobile support, offline queues, automatic conflict merging, version history or automatic backups. Keep exported backups of important notes while testing.
+The contributor separately reported completing these real-account checks:
+
+- Save notes/categories/favorites, wait for the timestamp and retain them after refresh.
+- Retrieve saved notes from another browser/profile using the same account.
+- Confirm a different account cannot see the first account's notes.
+- Use account management and sign out, with private content leaving the UI.
+- Observe a conflict/export option rather than silent overwrite when editing from stale tabs.
+
+This is reported manual acceptance, not an independently captured HTTP trace of every scenario. Stress/quota boundaries and every core-feature edge case remain outside that evidence. Before relying on a new deployment, repeat the [installation verification](README.md#verify-the-installation) with disposable notes and record its actual results.
+
+## Git installation
+
+The contributor's published `holm/v0.1.0` tag points to packaging commit `95d7607fd54e5dfcc040d54d9beee05f7338a647`, based on source commit `93c5af52fb6b67b3ae41d94823376807f82f9323`. It includes the built frontend/backend, identity files, licences and dependency notices. The source branch does not track generated output.
+
+A fresh clone of that tag validated without `node_modules` or a build. Actual installation using `holm app install github.com/merinm488/takenote/holm@v0.1.0` succeeded at a separate host, [mer-takenote-install-test.fazt.sh](https://mer-takenote-install-test.fazt.sh), without replacing the main preview. The installer resolved the expected commit/version and recorded:
+
+```text
+h1:/ZhfoFFJ0zQG9UVoy//NxUYOY/bS+U9jb3bSRZB6/4k=
+```
+
+The node reported source `git`, with 28 deployed files and 3,496,143 bytes. Served JS/CSS/images/favicons/legal notices matched the fresh clone byte-for-byte. Anonymous private API reads/writes returned 401 with `no-store`; unknown API and private source/test-file URLs returned 404; the protected editor redirected signed-out visitors; real node sign-in branding was correct. Editor/menu rendering also passed with intercepted fixture replies.
+
+This establishes a fresh **app** installation on an existing Holm node, not a newly provisioned node or repeated real-account storage acceptance on the install-test app. Version tags are immutable; future changes require a new tag rather than replacing these bytes.
+
+## Original deployment compatibility: remaining gaps
+
+The inspected upstream baseline is `e0eddbb9a21ae4cf4c4c7c183f29cfd666e08331` (TakeNote 0.7.2). Separate source snapshots of upstream and the adapter were compared using the same installed dependency tree. That tree had lifecycle scripts disabled; this was not a clean full-install test.
+
+Confirmed unchanged: existing npm script values, root dependencies/devDependencies and lockfile, Dockerfile, `.dockerignore`, Travis configuration, original Webpack/Jest/Cypress configuration, root README, and original client API helpers and sagas. Small shared frontend integrations are listed in ARCHITECTURE.md rather than described as zero source changes.
+
+| Check                                             | Observed baseline and adapter result                                                                                        |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests                                        | 101 passed on upstream; 103 passed with the adapter                                                                         |
+| Original production build on Node 22              | Both fail with old Webpack/OpenSSL incompatibility; neither produced `dist/index.html`                                      |
+| Native Sass                                       | `node-sass` 4.14.1 does not support this arm64/Node 22 combination                                                          |
+| Original Cypress suite                            | Neither ran: the Cypress 5.4.0 executable was absent                                                                        |
+| Docker image/runtime                              | Not run; no Docker/Podman runtime available in the test environment                                                         |
+| Full TypeScript check                             | Both reported the same 33 missing `JQuery` declaration errors in `@types/testing-library__cypress`                          |
+| Source check with `--skipLibCheck`                | Passed; no such setting was added to the project and it is not a full-build fix                                             |
+| Explicit full-source lint                         | One identical pre-existing formatting error in `src/client/containers/NoteList.tsx`; introduced style issues were corrected |
+| Real original GitHub OAuth/repository integration | Not exercised with configured OAuth credentials                                                                             |
+
+The old Webpack CLI returned exit code **0 despite printing a build exception**. A build must be judged by compilation output and artifacts, not that exit code alone.
+
+The original-demo smoke used a local-only runner with Dart Sass, a narrow PostCSS metadata-resolution shim and `--openssl-legacy-provider`. It exercised note/category creation and explicit sync, reload persistence, preview, favorites and ZIP download without changing tracked upstream build files. This is qualified regression evidence, not a portable production build or a replacement for Cypress.
+
+Full original-build/Docker/Cypress checks still need a compatible isolated environment; that work has not been completed. Do not run an end-of-life Node server publicly, silently upgrade upstream dependencies, or claim upstream CI is green. The inspected upstream commit exposed no GitHub status contexts or check runs establishing that claim.
+
+## Remaining acceptance checks
+
+These are outstanding checks, not known feature failures:
+
+- [ ] Exercise trash, restore and permanent deletion on Holm, then reload.
+- [ ] Reorder categories and move notes between them, then reload.
+- [ ] Verify the original keyboard shortcuts and internal note links.
+- [ ] Record any additional browser coverage; Firefox and Safari are not yet verified.
+- [ ] Complete the original production-build, Docker and Cypress comparison in a compatible isolated environment, or explicitly agree on the outstanding limitations during review.
+
+Real-node load/quota behavior has not been stress-tested. The existing automated size checks and simulated quota failures are not equivalent to exhausting a production Space. Use a disposable test deployment for any further limit testing.
+
+## Before submitting or merging
+
+- Review the final diff against the current upstream branch and follow [CONTRIBUTING.md](../CONTRIBUTING.md).
+- Keep source, tests and reproducible optional tooling in the PR; leave built output in versioned packaging tags.
+- Disclose the compatibility gaps above instead of asserting every existing deployment is verified unchanged.
+- Record which real browsers and core features were actually checked; document unsupported features in README.md.
+- Preserve the original licence/credits and all generated legal notices.
+- Link the proposal issue and provide reproducible commands. No upstream acceptance or merge is implied by a working contributor deployment.
