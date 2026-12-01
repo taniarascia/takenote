@@ -141,7 +141,10 @@ async function assertUpstreamAsset(page, url, originalPath) {
       )
       await assertUpstreamAsset(anonymous, new URL(image).pathname, 'public/logo512.png')
     }
-    assert(landingText.includes('Sign in to access your notes.'))
+    assert.equal(
+      (await anonymous.locator('.new-signup p').innerText()).replace(/\s+/g, ' ').trim(),
+      'Your notes and categories are saved to your account. Sign in to access them across devices.'
+    )
     const footer = anonymous.locator('.footer')
     assert.equal(
       (await footer.innerText()).replace(/\s+/g, ' ').trim(),

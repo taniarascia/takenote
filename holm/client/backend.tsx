@@ -130,8 +130,8 @@ export const BackendSignup = () => {
     <div className="new-signup">
       <div>
         <p>
-          Your notes and categories are saved to your account on this Holm node. Sign in to access
-          your notes.
+          Your notes and categories are saved to your account. Sign in to access them across
+          devices.
         </p>
         <a className="button" href={isAuthenticated ? '/app' : client.loginURL}>
           Open notes
