@@ -343,8 +343,28 @@ async function assertUpstreamAsset(page, url, originalPath) {
       .getByRole('button', { name: 'Log out', exact: true })
       .waitFor()
     await alice.getByRole('button', { name: 'About TakeNote', exact: true }).click()
-    const aboutText = await alice.locator('.settings-modal .tab-content').innerText()
+    const about = alice.locator('.settings-modal .tab-content')
+    const aboutText = await about.innerText()
+    assert.equal(
+      (await about.locator('p').nth(0).innerText()).replace(/\s+/g, ' ').trim(),
+      'TakeNote is a minimalist note-taking web app for developers. Write in plain text or Markdown in an IDE-like environment.'
+    )
+    assert.equal(
+      (await about.locator('p').nth(1).innerText()).replace(/\s+/g, ' ').trim(),
+      'Your notes and categories are saved to your account and can be accessed across devices. Download notes as Markdown files or export a JSON backup from the Data management tab.'
+    )
+    for (const [name, href] of [
+      ['Tania Rascia', 'https://www.taniarascia.com'],
+      ['the open-source community', 'https://github.com/taniarascia/takenote/graphs/contributors'],
+      ['View source', 'https://github.com/taniarascia/takenote'],
+    ]) {
+      assert.equal(await about.getByRole('link', { name, exact: true }).getAttribute('href'), href)
+    }
     for (const removed of [
+      'Holm',
+      'independent TakeNote deployment',
+      'persisted in local storage',
+      'no tracking or analytics',
       'Merin Notes',
       'desktop',
       'Desktop',
@@ -354,6 +374,9 @@ async function assertUpstreamAsset(page, url, originalPath) {
       'Concurrent edits',
     ])
       assert(!aboutText.includes(removed))
+    console.log(
+      'PASS: product-neutral About copy describes account storage/export and preserves original description and credits'
+    )
     const closeSettings = alice.getByRole('button', { name: 'Close settings', exact: true })
     await closeSettings.focus()
     assert.equal(await closeSettings.evaluate((button) => button.tagName), 'BUTTON')

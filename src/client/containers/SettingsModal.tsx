@@ -293,8 +293,9 @@ export const SettingsModal: React.FC = () => {
               </p>
               {isHolm ? (
                 <p>
-                  This independent TakeNote deployment stores notes privately per account on Holm.
-                  Preferences stay in this browser. Keep exported backups.
+                  Your notes and categories are saved to your account and can be accessed across
+                  devices. Download notes as Markdown files or export a JSON backup from the Data
+                  management tab.
                 </p>
               ) : (
                 <p>
