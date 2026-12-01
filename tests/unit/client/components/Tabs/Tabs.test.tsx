@@ -22,22 +22,14 @@ test('default tabs still work with no additional navigation', () => {
   expect(getByText('Shortcut controls')).toBeInTheDocument()
 })
 
-test('optional sign-in management link stays in the sidebar without becoming a panel', () => {
-  const { getByRole, getByText } = render(
-    <Tabs
-      extraNavigation={
-        <a className="tab" href="/auth/account?redirect=/app">
-          Your Sign-Ins
-        </a>
-      }
-    >
-      {panels}
-    </Tabs>
-  )
-  const link = getByRole('link', { name: 'Your Sign-Ins' })
-  expect(link.closest('.tab-list')).not.toBeNull()
-  expect(link).toHaveAttribute('href', '/auth/account?redirect=/app')
-  expect(getByText('Preference controls')).toBeInTheDocument()
+test('settings navigation contains only the original tab buttons, not account links', () => {
+  const { getByRole, queryByRole, getAllByRole } = render(<Tabs>{panels}</Tabs>)
+  expect(getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
+    'Preferences',
+    'Keyboard shortcuts',
+  ])
+  expect(queryByRole('link')).not.toBeInTheDocument()
   fireEvent.click(getByRole('button', { name: 'Keyboard shortcuts' }))
-  expect(getByText('Shortcut controls')).toBeInTheDocument()
+  fireEvent.click(getByRole('button', { name: 'Preferences' }))
+  expect(getByRole('heading', { name: 'Preferences' })).toBeInTheDocument()
 })

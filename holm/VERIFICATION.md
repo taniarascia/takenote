@@ -72,6 +72,14 @@ Removed the adapter-preview paragraph and extra backup reminder from the landing
 
 The manual preview command deployed this change to `mer-takenote.fazt.sh`, app `holm_app_9H9KSsItnoLC`, generation 3. All **61 Holm tests**, **106 Jest tests / 25 suites**, the Chromium fixture suite, build and v1 validation passed. A live Chromium comparison confirmed that the preview footer matches `takenote.dev` in text, link destinations and paragraph count.
 
+### Sidebar account menu and full-size avatars (2026-12-01)
+
+Signed-in photos now fill the 40px account button without an outer border on both the landing page and editor. A bottom-left sidebar avatar opens an upward account menu with **Your Sign-Ins** and **Sign out**. The extra settings-navigation link and `Tabs` extension were removed; the original settings gear and **Log out** button remain. Unsaved-change confirmation is retained for both account actions.
+
+Checks passed: **107 Jest tests / 25 suites**, **61 Holm tests**, expanded Chromium fixture acceptance, targeted lint/format checks, TypeScript with `--skipLibCheck`, build, identity generation and v1 validation. Browser checks cover photo sizing, no-photo fallback, dark styling, keyboard/focus/outside-click dismissal, a scrollable 40-category list, popup hit-testing at minimum sidebar width, cancelled account actions with unsaved work, and both logout entry points.
+
+The preview was deployed in place at `mer-takenote.fazt.sh` (app `holm_app_9H9KSsItnoLC`, generation 4). Served JS/CSS matched the local build byte-for-byte. Live rendering checks used intercepted read-only profile/workspace fixtures, with no real member session or private writes; they verified the new avatar/menu and preserved settings logout. Anonymous `/api/me` still returned 401. Real Google-session and authenticated production persistence checks remain manual acceptance steps.
+
 ### Automated coverage
 
 API/client tests cover authenticated storage selection, anonymous rejection, forged-member rejection, revision conflicts, transactional rollback, shape/size validation, methods/origins, failed loading, serialized saves, quota-error recovery, POST sign-out, dirty-state projection and backup merging.

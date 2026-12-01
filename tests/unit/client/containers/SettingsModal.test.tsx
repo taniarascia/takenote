@@ -6,9 +6,11 @@ import { Provider } from 'react-redux'
 import { SettingsModal } from '@/containers/SettingsModal'
 import rootReducer from '@/slices'
 import { toggleSettingsModal } from '@/slices/settings'
+import { loginSuccess } from '@/slices/auth'
 
 const openSettings = () => {
   const store = configureStore({ reducer: rootReducer })
+  store.dispatch(loginSuccess({ name: 'Test member', accountURL: '/auth/account?redirect=/app' }))
   store.dispatch(toggleSettingsModal())
 
   return {
@@ -32,6 +34,14 @@ test('Settings close control is a named, focusable native button that closes the
   fireEvent.click(close)
   expect(store.getState().settingsState.isOpen).toBe(false)
   expect(queryByRole('button', { name: 'Close settings', exact: true })).toBeNull()
+})
+
+test('Settings retains its original logout button without an account navigation link', () => {
+  const { getByRole, queryByRole, store } = openSettings()
+  expect(queryByRole('link', { name: 'Your Sign-Ins' })).toBeNull()
+  expect(store.getState().authState.loading).toBe(false)
+  fireEvent.click(getByRole('button', { name: 'Log out', exact: true }))
+  expect(store.getState().authState.loading).toBe(true)
 })
 
 test('Escape continues to close Settings', () => {

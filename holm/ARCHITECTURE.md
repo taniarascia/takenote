@@ -23,10 +23,10 @@ The default `src/client/backend/index.tsx` exports the original name, canonical 
 | `src/client/backend/index.tsx` | Default implementation for the build-selected backend interface                                                   |
 | `App.tsx`                      | Keep original routing by default; protect the Holm editor while leaving its landing page accessible               |
 | `LandingPage.tsx`              | Reuse the original layout/artwork; supply accurate Holm storage/login copy and the account menu only in Holm mode |
+| `AppSidebar.tsx`               | Add the Holm-only bottom-left account menu; the default backend renders no extra controls                        |
 | `TakeNoteApp.tsx`              | Select the backend's sync interval, title and canonical URL                                                       |
 | `NoteMenuBar.tsx`              | Select Holm save/error/recovery feedback instead of the default status display                                    |
-| `SettingsModal.tsx`            | Holm account/sign-out links, guarded import and deployment-specific About copy                                    |
-| `Tabs.tsx`                     | Optional sidebar navigation slot for Your Sign-Ins; default tabs remain unchanged                                 |
+| `SettingsModal.tsx`            | Keep original logout with a Holm unsaved-change guard, guarded import and deployment-specific About copy          |
 | `slices/sync.ts`               | Add a Holm-only save-start action without replacing existing sync actions                                         |
 
 These are integration changes, not a claim that the frontend is byte-for-byte unchanged. The original implementation remains the default; the compatibility evidence and unverified paths are disclosed separately. A PR-review follow-up also corrects the inherited Settings close control in both builds: it is a named native button with scoped icon styling and a visible focus outline. This accessibility change does not alter backend selection or persistence.
@@ -112,6 +112,10 @@ Preferences use the original browser-local settings mechanism. Private note cont
 The Holm-only JSON importer validates before updating Redux, merges same-name categories, remaps colliding note IDs and internal references, and preserves extra scratchpads as ordinary notes. Its delimiter scan advances through the text without regex backtracking and preserves the earlier treatment of malformed/nested tokens as literal text. It does not replace the default importer.
 
 Welcome-template compatibility recognizes only the expected starter-note ID and exact prior generated text. Customized notes are left alone. Refreshes happen in read responses without writing storage, and a capacity guard prevents longer starter text from making a near-full workspace unloadable. Those legacy-template constants and tests are data-compatibility code, not disposable branding history.
+
+### Account controls
+
+The landing and sidebar account menus share the Holm account component. Signed-in profile photos fill the 40px avatar button without a decorative border; the named button retains its keyboard focus indicator and supports Escape, Tab and outside-click dismissal. The editor’s menu opens upward from the bottom-left sidebar, which keeps category scrolling separate so account access stays visible. It contains **Your Sign-Ins** and **Sign out**; both preserve the existing unsaved-change warnings. The settings gear and its original **Log out** button remain, while the extra Your Sign-Ins tab link and its optional `Tabs` slot have been removed. `Tabs.tsx` is back to the upstream implementation.
 
 ## HTML, identity and security boundaries
 

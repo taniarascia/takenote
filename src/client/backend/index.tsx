@@ -8,5 +8,6 @@ export const displayName = 'TakeNote'
 export const canonicalURL = 'https://takenote.dev'
 export const autosaveInterval: number | null = 50000
 export const BackendAccountMenu = () => null
+export const BackendSidebarAccountMenu = () => null
 export const BackendSignup = () => null
 export const BackendStatus = () => null

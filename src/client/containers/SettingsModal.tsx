@@ -9,7 +9,6 @@ import {
   Download,
   DownloadCloud,
   UploadCloud,
-  Key,
 } from 'react-feather'
 
 import {
@@ -205,26 +204,7 @@ export const SettingsModal: React.FC = () => {
         </header>
 
         <section className="settings-content">
-          <Tabs
-            extraNavigation={
-              isHolm && currentUser.accountURL ? (
-                <a
-                  className="tab"
-                  href={currentUser.accountURL}
-                  onClick={(event) => {
-                    if (
-                      (pendingSync || syncing) &&
-                      !window.confirm('There are unsaved changes. Leave the editor?')
-                    )
-                      event.preventDefault()
-                  }}
-                >
-                  <Key size={18} className="mr-1" aria-hidden="true" focusable="false" />
-                  Your Sign-Ins
-                </a>
-              ) : undefined
-            }
-          >
+          <Tabs>
             <TabPanel label="Preferences" icon={Settings}>
               <Option
                 title="Active line highlight"

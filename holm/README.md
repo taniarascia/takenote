@@ -136,7 +136,7 @@ Use disposable content first:
 1. Open the app URL. Confirm the TakeNote landing page loads and **Open notes** leads to the node's sign-in page when signed out.
 2. Sign in using a configured provider. Create a note and category, favorite the note, and wait for the saved-at timestamp.
 3. Refresh and confirm the content remains. Check the same account from another browser/profile.
-4. Open note/category menus, use **Settings → Your Sign-Ins**, and verify sign-out removes private content from the UI.
+4. Open note/category menus, then use the **bottom-left sidebar avatar → Your Sign-Ins** or **Sign out**. The original **Settings → Log out** control remains available too. Verify both sign-out entry points remove private content from the UI.
 5. Use a different account and confirm it cannot see the first account's notes.
 6. Edit from two tabs. A stale save should report a conflict and offer export instead of overwriting newer data.
 7. Check JSON backup/import and Markdown/ZIP export before relying on the app for important notes.

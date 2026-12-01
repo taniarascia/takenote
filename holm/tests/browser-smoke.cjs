@@ -41,6 +41,30 @@ async function editorText(page, text) {
   await page.keyboard.insertText(text)
 }
 
+async function assertAvatarFillsButton(button) {
+  await button.locator('img').waitFor()
+  await button.locator('img').evaluate((image) => image.decode())
+  const metrics = await button.evaluate((element) => {
+    const image = element.querySelector('img')
+    const buttonBox = element.getBoundingClientRect()
+    const imageBox = image.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    return {
+      button: [buttonBox.x, buttonBox.y, buttonBox.width, buttonBox.height],
+      image: [imageBox.x, imageBox.y, imageBox.width, imageBox.height],
+      border: style.borderTopWidth,
+      padding: style.paddingTop,
+      fit: getComputedStyle(image).objectFit,
+    }
+  })
+  assert.deepEqual(metrics.image, metrics.button)
+  assert.equal(metrics.button[2], 40)
+  assert.equal(metrics.button[3], 40)
+  assert.equal(metrics.border, '0px')
+  assert.equal(metrics.padding, '0px')
+  assert.equal(metrics.fit, 'cover')
+}
+
 async function assertUpstreamAsset(page, url, originalPath) {
   const response = await page.request.get(new URL(url, base).href)
   assert.equal(response.status(), 200)
@@ -60,6 +84,16 @@ async function assertUpstreamAsset(page, url, originalPath) {
       const context = await browser.newContext({ acceptDownloads: true })
       if (member) await context.addCookies([{ name: 'test-member', value: member, url: base }])
       const page = await context.newPage()
+      // Local fixture avatar: test image sizing without contacting Google or using a real profile.
+      if (member === 'alice') {
+        await page.route(base + '/api/me', async (route) => {
+          const response = await route.fetch()
+          if (!response.ok()) return route.fulfill({ response })
+          const session = await response.json()
+          session.member.picture = '/logo192.png'
+          return route.fulfill({ response, body: JSON.stringify(session) })
+        })
+      }
       page.on('pageerror', (error) => {
         errors.push(error.message)
         console.error('Browser error:', error.message)
@@ -205,7 +239,9 @@ async function assertUpstreamAsset(page, url, originalPath) {
       if (request.url().endsWith('/api/sync')) landingDataReads++
     })
     await signedInHome.goto(base)
-    await signedInHome.getByRole('button', { name: 'Account menu', exact: true }).click()
+    const homeAvatar = signedInHome.getByRole('button', { name: 'Account menu', exact: true })
+    await assertAvatarFillsButton(homeAvatar)
+    await homeAvatar.click()
     const accountMenu = signedInHome.getByRole('navigation', { name: 'Account', exact: true })
     assert.equal(
       await accountMenu.getByRole('link', { name: 'Open notes' }).getAttribute('href'),
@@ -260,12 +296,49 @@ async function assertUpstreamAsset(page, url, originalPath) {
     await timestamp.waitFor()
     assert.match(await timestamp.innerText(), /\d{1,2}:\d{2}.* on .*\d/)
     assert.equal(await alice.locator('.note-menu-bar .holm-save-status a').count(), 0)
-    await alice.getByRole('button', { name: 'Settings', exact: true }).click()
-    const signIns = alice
-      .locator('.settings-modal .tab-list')
-      .getByRole('link', { name: 'Your Sign-Ins', exact: true })
+    const sidebarAvatar = alice.locator('.app-sidebar').getByRole('button', {
+      name: 'Account menu',
+      exact: true,
+    })
+    await assertAvatarFillsButton(sidebarAvatar)
+    const sidebarAvatarBox = await sidebarAvatar.boundingBox()
+    assert(sidebarAvatarBox.x < 40 && sidebarAvatarBox.y > alice.viewportSize().height - 70)
+    await sidebarAvatar.press('Enter')
+    const sidebarAccount = alice.getByRole('navigation', { name: 'Account', exact: true })
+    const signIns = sidebarAccount.getByRole('link', { name: 'Your Sign-Ins', exact: true })
     await signIns.waitFor()
     assert((await signIns.getAttribute('href')).startsWith('/auth/account?'))
+    assert.equal(await sidebarAccount.getByRole('link', { name: 'Open notes' }).count(), 0)
+    await sidebarAccount.getByRole('button', { name: 'Sign out', exact: true }).waitFor()
+    const sidebarMenuBox = await sidebarAccount.boundingBox()
+    assert(sidebarMenuBox.y + sidebarMenuBox.height < sidebarAvatarBox.y)
+    await sidebarAvatar.press('Tab')
+    assert.equal(await alice.locator(':focus').innerText(), 'Your Sign-Ins')
+    await alice.keyboard.press('Escape')
+    assert(await sidebarAvatar.evaluate((button) => button === document.activeElement))
+    assert.equal(await sidebarAvatar.getAttribute('aria-expanded'), 'false')
+    await sidebarAvatar.press('Space')
+    await alice.keyboard.press('Tab')
+    await alice.keyboard.press('Tab')
+    assert.equal(await alice.locator(':focus').innerText(), 'Sign out')
+    await alice.keyboard.press('Tab')
+    assert.equal(await sidebarAvatar.getAttribute('aria-expanded'), 'false')
+    await sidebarAvatar.click()
+    await alice.locator('.CodeMirror').click()
+    assert.equal(await sidebarAvatar.getAttribute('aria-expanded'), 'false')
+    console.log(
+      'PASS: full-size photo avatars; bottom-left editor account menu opens upward and supports keyboard/outside-click dismissal'
+    )
+
+    await alice.getByRole('button', { name: 'Settings', exact: true }).click()
+    assert.equal(
+      await alice.locator('.settings-modal').getByRole('link', { name: 'Your Sign-Ins' }).count(),
+      0
+    )
+    await alice
+      .locator('.settings-modal')
+      .getByRole('button', { name: 'Log out', exact: true })
+      .waitFor()
     await alice.getByRole('button', { name: 'About TakeNote', exact: true }).click()
     const aboutText = await alice.locator('.settings-modal .tab-content').innerText()
     for (const removed of [
@@ -302,7 +375,7 @@ async function assertUpstreamAsset(page, url, originalPath) {
     await alice.locator('.settings-modal').waitFor({ state: 'detached' })
     console.log('PASS: named Settings close button supports focus, Enter and Space')
     console.log(
-      'PASS: original saved-at timestamp restored; Your Sign-Ins is in the Settings sidebar'
+      'PASS: saved-at timestamp and original Settings logout preserved; Your Sign-Ins moved out of Settings'
     )
 
     await alice.getByTestId('add-category-button').click()
@@ -412,6 +485,29 @@ async function assertUpstreamAsset(page, url, originalPath) {
     assert(!afterConflict.notes.some((n) => n.text.includes('STALE UNSAVED EDIT')))
     console.log('PASS: conflict prevents overwrite; unsaved edits remain exportable')
 
+    // Declining either account action must preserve the unsaved editor and session.
+    second.removeAllListeners('dialog')
+    const dismissed = []
+    second.on('dialog', (dialog) => {
+      dismissed.push(dialog.message())
+      return dialog.dismiss()
+    })
+    await second.locator('.app-sidebar').getByRole('button', { name: 'Account menu' }).click()
+    const dirtyAccount = second.getByRole('navigation', { name: 'Account', exact: true })
+    await dirtyAccount.getByRole('link', { name: 'Your Sign-Ins' }).click()
+    assert.equal(new URL(second.url()).pathname, '/app')
+    await dirtyAccount.getByRole('button', { name: 'Sign out', exact: true }).click()
+    assert.equal((await second.request.get(base + '/api/me')).status(), 200)
+    assert((await second.locator('.CodeMirror').innerText()).includes('STALE UNSAVED EDIT'))
+    assert.deepEqual(dismissed, [
+      'There are unsaved changes. Leave the editor?',
+      'There are unsaved changes. Export a backup first. Sign out anyway?',
+    ])
+    await second.keyboard.press('Escape')
+    second.removeAllListeners('dialog')
+    second.on('dialog', (dialog) => dialog.accept())
+    console.log('PASS: sidebar account navigation and sign-out retain unsaved-change protection')
+
     const failedLoad = await visitor('alice')
     let writes = 0
     await failedLoad.route('**/api/sync', (route) => {
@@ -474,7 +570,78 @@ async function assertUpstreamAsset(page, url, originalPath) {
     await second.getByRole('link', { name: 'Sign in with Holm' }).waitFor()
     assert.equal((await second.request.get(base + '/api/sync')).status(), 401)
     assert(!(await second.locator('body').innerText()).includes('Alice private note'))
-    console.log('PASS: sign-out POST clears the session and private UI')
+    console.log('PASS: original Settings sign-out POST clears the session and private UI')
+
+    const crowded = await visitor('bob')
+    await crowded.setViewportSize({ width: 960, height: 480 })
+    await crowded.route(base + '/api/sync', async (route) => {
+      const response = await route.fetch()
+      const workspace = await response.json()
+      workspace.categories = Array.from({ length: 40 }, (_, index) => ({
+        id: 'scroll-category-' + index,
+        name: 'Category ' + index,
+        draggedOver: false,
+      }))
+      return route.fulfill({ response, body: JSON.stringify(workspace) })
+    })
+    await crowded.goto(base + '/app')
+    await crowded.locator('.CodeMirror').waitFor()
+    const crowdedAvatar = crowded
+      .locator('.app-sidebar')
+      .getByRole('button', { name: 'Account menu' })
+    const beforeScroll = await crowdedAvatar.boundingBox()
+    assert(beforeScroll.y > crowded.viewportSize().height - 70)
+    await crowded.locator('.app-sidebar-main').evaluate((list) => {
+      if (list.scrollHeight <= list.clientHeight) throw new Error('Expected scrollable categories')
+      list.scrollTop = list.scrollHeight
+    })
+    assert.deepEqual(await crowdedAvatar.boundingBox(), beforeScroll)
+    const divider = await crowded.locator('.Resizer.vertical').first().boundingBox()
+    await crowded.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2)
+    await crowded.mouse.down()
+    await crowded.mouse.move(150, divider.y + divider.height / 2)
+    await crowded.mouse.up()
+    assert((await crowded.locator('.app-sidebar').boundingBox()).width < 170)
+    await crowdedAvatar.click()
+    const crowdedMenu = crowded.getByRole('navigation', { name: 'Account', exact: true })
+    const crowdedMenuBox = await crowdedMenu.boundingBox()
+    assert(crowdedMenuBox.x >= 0 && crowdedMenuBox.y >= 0)
+    assert(crowdedMenuBox.x + crowdedMenuBox.width <= crowded.viewportSize().width)
+    for (const item of await crowdedMenu.locator('a,button').all()) {
+      assert(
+        await item.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const hit = document.elementFromPoint(box.right - 4, box.y + box.height / 2)
+          return hit && (hit === element || element.contains(hit))
+        })
+      )
+    }
+    await crowded.context().close()
+    console.log(
+      'PASS: account avatar stays pinned while categories scroll; popup remains clickable at minimum sidebar width'
+    )
+
+    const bobAvatar = bob.locator('.app-sidebar').getByRole('button', { name: 'Account menu' })
+    assert.equal(await bobAvatar.locator('img').count(), 0)
+    assert.equal(await bobAvatar.locator('svg').count(), 1)
+    await bob.getByRole('button', { name: 'Settings', exact: true }).click()
+    await bob.getByTestId('dark-mode-toggle').click()
+    await bob.getByRole('button', { name: 'Close settings', exact: true }).click()
+    await bobAvatar.click()
+    const bobAccount = bob.getByRole('navigation', { name: 'Account', exact: true })
+    assert.equal(
+      await bobAccount.evaluate((menu) => getComputedStyle(menu).backgroundColor),
+      'rgb(51, 51, 51)'
+    )
+    const signOutRequest = bob.waitForResponse(
+      (response) =>
+        response.url().endsWith('/auth/logout') && response.request().method() === 'POST'
+    )
+    await bobAccount.getByRole('button', { name: 'Sign out', exact: true }).click()
+    assert.equal((await signOutRequest).status(), 200)
+    await bob.waitForURL(base + '/')
+    assert.equal((await bob.request.get(base + '/api/sync')).status(), 401)
+    console.log('PASS: fallback sidebar avatar, dark account menu and new sidebar sign-out')
     assert.deepEqual(errors, [])
     console.log('PASS: no uncaught browser errors')
   } finally {
